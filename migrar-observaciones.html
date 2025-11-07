@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Migrar Observaciones</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+    h1 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .info {
+      background: #e3f2fd;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border-left: 4px solid #2196f3;
+    }
+    .warning {
+      background: #fff3cd;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border-left: 4px solid #ffc107;
+    }
+    button {
+      width: 100%;
+      padding: 15px;
+      background: #2196f3;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background: #1976d2;
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    .result {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 8px;
+      display: none;
+    }
+    .result.success {
+      background: #d4edda;
+      border-left: 4px solid #28a745;
+      color: #155724;
+      display: block;
+    }
+    .result.error {
+      background: #f8d7da;
+      border-left: 4px solid #dc3545;
+      color: #721c24;
+      display: block;
+    }
+    .login-section {
+      margin-bottom: 20px;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔄 Migración de Observaciones</h1>
+
+    <div class="info">
+      <strong>ℹ️ Información:</strong><br>
+      Esta herramienta migra las observaciones antiguas (formato texto) al nuevo formato de historial con fecha y usuario.
+    </div>
+
+    <div class="warning">
+      <strong>⚠️ Advertencia:</strong><br>
+      Este proceso solo debe ejecutarse UNA VEZ. Solo debe usarlo un usuario con rol CONTROL.
+    </div>
+
+    <div class="login-section">
+      <h3>Login</h3>
+      <input type="text" id="username" placeholder="Usuario" value="admin">
+      <input type="password" id="password" placeholder="Contraseña" value="admin123">
+    </div>
+
+    <button id="btnMigrar" onclick="ejecutarMigracion()">
+      🚀 Ejecutar Migración
+    </button>
+
+    <div id="resultado" class="result"></div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:1234/api';
+    let token = null;
+
+    async function ejecutarMigracion() {
+      const btn = document.getElementById('btnMigrar');
+      const resultado = document.getElementById('resultado');
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Ejecutando migración...';
+      resultado.className = 'result';
+      resultado.textContent = '';
+
+      try {
+        // Primero hacer login
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+
+        if (!username || !password) {
+          throw new Error('Por favor ingrese usuario y contraseña');
+        }
+
+        const loginResponse = await fetch(`${API_URL}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+
+        const loginData = await loginResponse.json();
+
+        if (!loginData.success) {
+          throw new Error('Error de autenticación: ' + loginData.error);
+        }
+
+        if (loginData.usuario.rol !== 'control') {
+          throw new Error('Solo usuarios con rol CONTROL pueden ejecutar la migración');
+        }
+
+        token = loginData.token;
+
+        // Ejecutar migración
+        const response = await fetch(`${API_URL}/analiticos/migrar-observaciones`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          resultado.className = 'result success';
+          resultado.innerHTML = `
+            <strong>✅ Migración exitosa</strong><br><br>
+            📊 Total de analíticos: ${data.total}<br>
+            🔄 Analíticos migrados: ${data.migrados}<br><br>
+            ${data.message}
+          `;
+          btn.textContent = '✅ Migración completada';
+        } else {
+          throw new Error(data.error || 'Error en la migración');
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        resultado.className = 'result error';
+        resultado.innerHTML = `
+          <strong>❌ Error en la migración</strong><br><br>
+          ${error.message}
+        `;
+        btn.textContent = '🔄 Migrar Observaciones';
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

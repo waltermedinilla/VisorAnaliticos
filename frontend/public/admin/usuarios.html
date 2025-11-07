@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestión de Usuarios - Visor de Analíticos</title>
+  <link rel="stylesheet" href="css/admin.css">
+  <script src="js/auth-guard.js"></script>
+</head>
+<body>
+
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>📋 Analíticos</h2>
+        <div class="user-info" id="userInfo">
+          <div style="font-size: 12px; color: #aaa;">Cargando...</div>
+        </div>
+      </div>
+
+      <nav>
+        <ul class="sidebar-menu" id="sidebarMenu">
+          <li><a href="dashboard.html">📊 Dashboard</a></li>
+          <li><a href="../visor/index.html" target="_blank">🌐 Visor Público</a></li>
+          <li><a href="configuracion.html">⚙️ Configuración</a></li>
+          <li style="border-top: 1px solid rgba(255,255,255,0.1); margin-top: 10px; padding-top: 10px;">
+            <a href="usuarios.html" class="active">👥 Usuarios</a>
+          </li>
+          <li>
+            <a href="escuelas.html">🏫 Escuelas</a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button onclick="logout()" style="width: 100%; padding: 10px; background: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer; margin-bottom: 10px;">
+          🚪 Cerrar Sesión
+        </button>
+        <p class="version">v2.0.0</p>
+        <p class="copyright">© 2025</p>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="content-header">
+        <h1>👥 Gestión de Usuarios</h1>
+        <button onclick="mostrarFormularioNuevo()" class="btn btn-primary">➕ Nuevo Usuario</button>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="card-grid">
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-value" id="totalCount">0</div>
+          <div class="stat-label">Total Usuarios</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">👑</div>
+          <div class="stat-value" id="controlCount">0</div>
+          <div class="stat-label">Control</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">🏫</div>
+          <div class="stat-value" id="escuelaCount">0</div>
+          <div class="stat-label">Escuelas</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="activosCount">0</div>
+          <div class="stat-label">Activos</div>
+        </div>
+      </div>
+
+      <!-- Tabla de Usuarios -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Listado de Usuarios</h2>
+          <div class="filters" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 15px;">
+            <input type="text" id="filtroUsername" placeholder="🔍 Buscar Username" onkeyup="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <input type="text" id="filtroNombre" placeholder="🔍 Buscar Nombre" onkeyup="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <select id="filtroRol" onchange="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              <option value="">Todos los roles</option>
+              <option value="control">Control</option>
+              <option value="escuela">Escuela</option>
+            </select>
+            <select id="filtroEstado" onchange="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              <option value="">Todos</option>
+              <option value="activo">Activos</option>
+              <option value="inactivo">Inactivos</option>
+            </select>
+            <button onclick="limpiarFiltros()" style="padding: 8px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">
+              🔄 Limpiar
+            </button>
+          </div>
+        </div>
+        <div id="tablaContainer">
+          <div class="loading">
+            <div class="spinner"></div>
+            <p>Cargando usuarios...</p>
+          </div>
+        </div>
+
+        <!-- Controles de Paginación -->
+        <div class="pagination-controls" style="display: flex; justify-content: space-between; align-items: center; padding: 15px; border-top: 1px solid #eee;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="color: #666; font-size: 14px;">Mostrar:</span>
+            <select id="registrosPorPagina" onchange="cambiarRegistrosPorPagina(this.value)" style="padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; cursor: pointer;">
+              <option value="10" selected>10</option>
+              <option value="30">30</option>
+              <option value="100">100</option>
+            </select>
+            <span style="color: #666; font-size: 14px;">registros por página</span>
+          </div>
+
+          <div id="paginationInfo" style="color: #666; font-size: 14px;">
+            Mostrando 0 de 0 registros
+          </div>
+
+          <div style="display: flex; gap: 5px;">
+            <button onclick="irPrimeraPagina()" id="btnPrimera" class="btn-pagination" title="Primera página">
+              ⏮️
+            </button>
+            <button onclick="irPaginaAnterior()" id="btnAnterior" class="btn-pagination" title="Página anterior">
+              ◀️
+            </button>
+            <span id="paginaInfo" style="padding: 6px 15px; color: #666; font-size: 14px;">
+              Página 1 de 1
+            </span>
+            <button onclick="irPaginaSiguiente()" id="btnSiguiente" class="btn-pagination" title="Página siguiente">
+              ▶️
+            </button>
+            <button onclick="irUltimaPagina()" id="btnUltima" class="btn-pagination" title="Última página">
+              ⏭️
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal para Nuevo/Editar Usuario -->
+  <div id="modalUsuario" class="modal">
+    <div class="modal-overlay" onclick="cerrarModal()"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitulo">Nuevo Usuario</h2>
+        <button onclick="cerrarModal()" class="btn-close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="formUsuario" onsubmit="guardarUsuario(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="username">Username *</label>
+              <input type="text" id="username" required autocomplete="username">
+            </div>
+
+            <div class="form-group">
+              <label for="nombre">Nombre Completo *</label>
+              <input type="text" id="nombre" required>
+            </div>
+          </div>
+
+          <div class="form-row" id="passwordRow">
+            <div class="form-group">
+              <label for="password">Contraseña *</label>
+              <input type="password" id="password" required autocomplete="new-password" minlength="6">
+              <small style="color: #666;">Mínimo 6 caracteres</small>
+            </div>
+
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input type="email" id="email" autocomplete="email">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="rol">Rol *</label>
+              <select id="rol" required onchange="toggleEscuelaField()">
+                <option value="">Seleccionar...</option>
+                <option value="control">Control (Super Admin)</option>
+                <option value="escuela">Escuela</option>
+              </select>
+            </div>
+
+            <div class="form-group" id="escuelaGroup" style="display: none;">
+              <label for="escuelaId">Escuela *</label>
+              <select id="escuelaId">
+                <option value="">Cargando...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="activo" checked>
+              Usuario activo
+            </label>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" onclick="cerrarModal()" class="btn btn-secondary">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para Reset Password -->
+  <div id="modalPassword" class="modal">
+    <div class="modal-overlay" onclick="cerrarModalPassword()"></div>
+    <div class="modal-content" style="max-width: 400px;">
+      <div class="modal-header">
+        <h2>🔑 Cambiar Contraseña</h2>
+        <button onclick="cerrarModalPassword()" class="btn-close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="formPassword" onsubmit="resetearPassword(event)">
+          <p id="usuarioPasswordNombre" style="margin-bottom: 20px; color: #666;"></p>
+
+          <div class="form-group">
+            <label for="newPassword">Nueva Contraseña *</label>
+            <input type="password" id="newPassword" required minlength="6">
+            <small style="color: #666;">Mínimo 6 caracteres</small>
+          </div>
+
+          <div class="form-group">
+            <label for="confirmPassword">Confirmar Contraseña *</label>
+            <input type="password" id="confirmPassword" required minlength="6">
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" onclick="cerrarModalPassword()" class="btn btn-secondary">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Actualizar Contraseña</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:1234/api';
+    let usuarios = [];
+    let escuelas = [];
+    let editandoId = null;
+    let resetUserId = null;
+
+    // Variables de paginación
+    let paginaActual = 1;
+    let registrosPorPagina = 10;
+
+    // Verificar que el usuario sea CONTROL
+    if (!Auth.isControl()) {
+      alert('No tenés permisos para acceder a esta página');
+      window.location.href = 'dashboard.html';
+    }
+
+    // Mostrar info del usuario logueado
+    function mostrarInfoUsuario() {
+      const usuario = Auth.getCurrentUser();
+      if (usuario) {
+        const userInfo = document.getElementById('userInfo');
+        userInfo.innerHTML = `
+          <div style="font-size: 13px; font-weight: 600; color: white;">${usuario.nombre}</div>
+          <div style="font-size: 11px; color: #aaa; margin-top: 2px;">👑 CONTROL</div>
+        `;
+      }
+    }
+
+    // Cargar datos al iniciar
+    mostrarInfoUsuario();
+    cargarEscuelas();
+    cargarUsuarios();
+
+    async function cargarEscuelas() {
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/escuelas`);
+        const data = await response.json();
+
+        if (data.success) {
+          escuelas = data.data;
+          actualizarSelectEscuelas();
+        }
+      } catch (error) {
+        console.error('Error al cargar escuelas:', error);
+      }
+    }
+
+    function actualizarSelectEscuelas() {
+      const select = document.getElementById('escuelaId');
+      select.innerHTML = '<option value="">Seleccionar...</option>';
+
+      escuelas.forEach(e => {
+        if (e.activa) {
+          select.innerHTML += `<option value="${e.id}">${e.nombre}</option>`;
+        }
+      });
+    }
+
+    function toggleEscuelaField() {
+      const rol = document.getElementById('rol').value;
+      const escuelaGroup = document.getElementById('escuelaGroup');
+      const escuelaSelect = document.getElementById('escuelaId');
+
+      if (rol === 'escuela') {
+        escuelaGroup.style.display = 'block';
+        escuelaSelect.required = true;
+      } else {
+        escuelaGroup.style.display = 'none';
+        escuelaSelect.required = false;
+        escuelaSelect.value = '';
+      }
+    }
+
+    async function cargarUsuarios() {
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/usuarios`);
+        const data = await response.json();
+
+        if (data.success) {
+          usuarios = data.data;
+          mostrarUsuarios();
+          actualizarEstadisticas();
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('tablaContainer').innerHTML =
+          '<p class="error-message">Error al cargar los usuarios</p>';
+      }
+    }
+
+    function actualizarEstadisticas() {
+      document.getElementById('totalCount').textContent = usuarios.length;
+      document.getElementById('controlCount').textContent =
+        usuarios.filter(u => u.rol === 'control').length;
+      document.getElementById('escuelaCount').textContent =
+        usuarios.filter(u => u.rol === 'escuela').length;
+      document.getElementById('activosCount').textContent =
+        usuarios.filter(u => u.activo).length;
+    }
+
+    function aplicarFiltros() {
+      paginaActual = 1; // Volver a la primera página al filtrar
+      mostrarUsuarios();
+    }
+
+    function limpiarFiltros() {
+      document.getElementById('filtroUsername').value = '';
+      document.getElementById('filtroNombre').value = '';
+      document.getElementById('filtroRol').value = '';
+      document.getElementById('filtroEstado').value = '';
+      paginaActual = 1; // Volver a la primera página
+      mostrarUsuarios();
+    }
+
+    // ========================================
+    // FUNCIONES DE PAGINACIÓN
+    // ========================================
+
+    function cambiarRegistrosPorPagina(cantidad) {
+      registrosPorPagina = parseInt(cantidad);
+      paginaActual = 1; // Volver a la primera página
+      mostrarUsuarios();
+    }
+
+    function irPrimeraPagina() {
+      paginaActual = 1;
+      mostrarUsuarios();
+    }
+
+    function irUltimaPagina() {
+      const usuariosFiltrados = obtenerUsuariosFiltrados();
+      const totalPaginas = Math.ceil(usuariosFiltrados.length / registrosPorPagina);
+      paginaActual = totalPaginas > 0 ? totalPaginas : 1;
+      mostrarUsuarios();
+    }
+
+    function irPaginaAnterior() {
+      if (paginaActual > 1) {
+        paginaActual--;
+        mostrarUsuarios();
+      }
+    }
+
+    function irPaginaSiguiente() {
+      const usuariosFiltrados = obtenerUsuariosFiltrados();
+      const totalPaginas = Math.ceil(usuariosFiltrados.length / registrosPorPagina);
+      if (paginaActual < totalPaginas) {
+        paginaActual++;
+        mostrarUsuarios();
+      }
+    }
+
+    function actualizarControlesPaginacion(totalRegistros, totalPaginas, indiceInicio, indiceFin) {
+      // Actualizar información de paginación
+      const registrosMostrados = Math.min(indiceFin, totalRegistros);
+      document.getElementById('paginationInfo').textContent =
+        `Mostrando ${indiceInicio + 1} a ${registrosMostrados} de ${totalRegistros} registros`;
+
+      document.getElementById('paginaInfo').textContent =
+        `Página ${paginaActual} de ${totalPaginas || 1}`;
+
+      // Habilitar/deshabilitar botones
+      document.getElementById('btnPrimera').disabled = paginaActual === 1;
+      document.getElementById('btnAnterior').disabled = paginaActual === 1;
+      document.getElementById('btnSiguiente').disabled = paginaActual === totalPaginas || totalPaginas === 0;
+      document.getElementById('btnUltima').disabled = paginaActual === totalPaginas || totalPaginas === 0;
+    }
+
+    function obtenerUsuariosFiltrados() {
+      const filtroUsername = document.getElementById('filtroUsername').value.toLowerCase();
+      const filtroNombre = document.getElementById('filtroNombre').value.toLowerCase();
+      const filtroRol = document.getElementById('filtroRol').value;
+      const filtroEstado = document.getElementById('filtroEstado').value;
+
+      return usuarios.filter(u => {
+        if (filtroUsername && !u.username.toLowerCase().includes(filtroUsername)) return false;
+        if (filtroNombre && !u.nombre.toLowerCase().includes(filtroNombre)) return false;
+        if (filtroRol && u.rol !== filtroRol) return false;
+        if (filtroEstado === 'activo' && !u.activo) return false;
+        if (filtroEstado === 'inactivo' && u.activo) return false;
+        return true;
+      });
+    }
+
+    function mostrarUsuarios() {
+      const container = document.getElementById('tablaContainer');
+
+      // Aplicar filtros
+      let usuariosFiltrados = obtenerUsuariosFiltrados();
+
+      // Calcular paginación
+      const totalRegistros = usuariosFiltrados.length;
+      const totalPaginas = Math.ceil(totalRegistros / registrosPorPagina);
+
+      // Ajustar página actual si es necesario
+      if (paginaActual > totalPaginas && totalPaginas > 0) {
+        paginaActual = totalPaginas;
+      }
+      if (paginaActual < 1) {
+        paginaActual = 1;
+      }
+
+      // Calcular índices para la página actual
+      const indiceInicio = (paginaActual - 1) * registrosPorPagina;
+      const indiceFin = indiceInicio + registrosPorPagina;
+      const usuariosPagina = usuariosFiltrados.slice(indiceInicio, indiceFin);
+
+      // Actualizar controles de paginación
+      actualizarControlesPaginacion(totalRegistros, totalPaginas, indiceInicio, indiceFin);
+
+      if (usuariosFiltrados.length === 0) {
+        container.innerHTML = '<p class="empty-message">No hay usuarios para mostrar</p>';
+        return;
+      }
+
+      let html = '<table><thead><tr>';
+      html += '<th>Username</th>';
+      html += '<th>Nombre</th>';
+      html += '<th>Email</th>';
+      html += '<th>Rol</th>';
+      html += '<th>Escuela</th>';
+      html += '<th>Estado</th>';
+      html += '<th>Último Login</th>';
+      html += '<th>Acciones</th>';
+      html += '</tr></thead><tbody>';
+
+      usuariosPagina.forEach(u => {
+        const estadoBadge = u.activo
+          ? '<span class="badge badge-success">Activo</span>'
+          : '<span class="badge badge-danger">Inactivo</span>';
+
+        const rolBadge = u.rol === 'control'
+          ? '<span class="badge badge-warning">Control</span>'
+          : '<span class="badge badge-info">Escuela</span>';
+
+        const escuelaNombre = u.escuelaId
+          ? (escuelas.find(e => e.id === u.escuelaId)?.nombre || '-')
+          : '-';
+
+        const lastLogin = u.lastLogin
+          ? new Date(u.lastLogin).toLocaleDateString('es-AR')
+          : 'Nunca';
+
+        html += `<tr>`;
+        html += `<td><strong>${u.username}</strong></td>`;
+        html += `<td>${u.nombre}</td>`;
+        html += `<td>${u.email || '-'}</td>`;
+        html += `<td>${rolBadge}</td>`;
+        html += `<td>${escuelaNombre}</td>`;
+        html += `<td>${estadoBadge}</td>`;
+        html += `<td style="font-size: 13px; color: #666;">${lastLogin}</td>`;
+        html += `<td class="actions">`;
+        html += `<button onclick="editarUsuario('${u.id}')" class="btn-icon" title="Editar">✏️</button>`;
+        html += `<button onclick="mostrarModalPassword('${u.id}', '${u.nombre}')" class="btn-icon" title="Cambiar contraseña">🔑</button>`;
+
+        const usuarioActual = Auth.getCurrentUser();
+        if (u.id !== usuarioActual.id) {
+          if (u.activo) {
+            html += `<button onclick="desactivarUsuario('${u.id}')" class="btn-icon" title="Desactivar">🗑️</button>`;
+          } else {
+            html += `<button onclick="activarUsuario('${u.id}')" class="btn-icon" title="Activar">✅</button>`;
+          }
+        }
+
+        html += `</td>`;
+        html += `</tr>`;
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function mostrarFormularioNuevo() {
+      editandoId = null;
+      document.getElementById('modalTitulo').textContent = 'Nuevo Usuario';
+      document.getElementById('formUsuario').reset();
+      document.getElementById('password').required = true;
+      document.getElementById('passwordRow').style.display = 'flex';
+      document.getElementById('activo').checked = true;
+      document.getElementById('escuelaGroup').style.display = 'none';
+      document.getElementById('modalUsuario').style.display = 'flex';
+    }
+
+    function editarUsuario(id) {
+      const usuario = usuarios.find(u => u.id === id);
+      if (!usuario) return;
+
+      editandoId = id;
+      document.getElementById('modalTitulo').textContent = 'Editar Usuario';
+      document.getElementById('username').value = usuario.username;
+      document.getElementById('nombre').value = usuario.nombre;
+      document.getElementById('email').value = usuario.email || '';
+      document.getElementById('rol').value = usuario.rol;
+      document.getElementById('activo').checked = usuario.activo;
+
+      // Ocultar campo de password en edición
+      document.getElementById('password').required = false;
+      document.getElementById('passwordRow').style.display = 'none';
+
+      // Mostrar escuela si es rol escuela
+      if (usuario.rol === 'escuela') {
+        document.getElementById('escuelaGroup').style.display = 'block';
+        document.getElementById('escuelaId').required = true;
+        document.getElementById('escuelaId').value = usuario.escuelaId || '';
+      } else {
+        document.getElementById('escuelaGroup').style.display = 'none';
+        document.getElementById('escuelaId').required = false;
+      }
+
+      document.getElementById('modalUsuario').style.display = 'flex';
+    }
+
+    function cerrarModal() {
+      document.getElementById('modalUsuario').style.display = 'none';
+      editandoId = null;
+    }
+
+    async function guardarUsuario(event) {
+      event.preventDefault();
+
+      const datos = {
+        username: document.getElementById('username').value.trim(),
+        nombre: document.getElementById('nombre').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        rol: document.getElementById('rol').value,
+        activo: document.getElementById('activo').checked
+      };
+
+      // Solo incluir password si es creación
+      if (!editandoId) {
+        datos.password = document.getElementById('password').value;
+      }
+
+      // Incluir escuela si el rol es escuela
+      if (datos.rol === 'escuela') {
+        datos.escuelaId = document.getElementById('escuelaId').value;
+      }
+
+      try {
+        let response;
+        if (editandoId) {
+          // Actualizar
+          response = await Auth.fetchAuth(`${API_URL}/usuarios/${editandoId}`, {
+            method: 'PUT',
+            body: JSON.stringify(datos)
+          });
+        } else {
+          // Crear nuevo
+          response = await Auth.fetchAuth(`${API_URL}/usuarios`, {
+            method: 'POST',
+            body: JSON.stringify(datos)
+          });
+        }
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert(result.message);
+          cerrarModal();
+          cargarUsuarios();
+        } else {
+          alert('Error: ' + result.error);
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al guardar el usuario');
+      }
+    }
+
+    async function desactivarUsuario(id) {
+      const usuario = usuarios.find(u => u.id === id);
+      if (!confirm(`¿Estás seguro de desactivar al usuario "${usuario.nombre}"?`)) {
+        return;
+      }
+
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/usuarios/${id}`, {
+          method: 'DELETE'
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert('Usuario desactivado exitosamente');
+          cargarUsuarios();
+        } else {
+          alert('Error: ' + result.error);
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al desactivar el usuario');
+      }
+    }
+
+    async function activarUsuario(id) {
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/usuarios/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ activo: true })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert('Usuario activado exitosamente');
+          cargarUsuarios();
+        } else {
+          alert('Error: ' + result.error);
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al activar el usuario');
+      }
+    }
+
+    // Funciones para reset de password
+    function mostrarModalPassword(id, nombre) {
+      resetUserId = id;
+      document.getElementById('usuarioPasswordNombre').textContent =
+        `Cambiar contraseña de: ${nombre}`;
+      document.getElementById('formPassword').reset();
+      document.getElementById('modalPassword').style.display = 'flex';
+    }
+
+    function cerrarModalPassword() {
+      document.getElementById('modalPassword').style.display = 'none';
+      resetUserId = null;
+    }
+
+    async function resetearPassword(event) {
+      event.preventDefault();
+
+      const newPassword = document.getElementById('newPassword').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+
+      if (newPassword !== confirmPassword) {
+        alert('Las contraseñas no coinciden');
+        return;
+      }
+
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/usuarios/${resetUserId}/reset-password`, {
+          method: 'POST',
+          body: JSON.stringify({ newPassword })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert('✅ Contraseña actualizada exitosamente');
+          cerrarModalPassword();
+        } else {
+          alert('Error: ' + result.error);
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al resetear la contraseña');
+      }
+    }
+  </script>
+
+  <style>
+    .btn-pagination {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.2s, opacity 0.2s;
+    }
+
+    .btn-pagination:hover:not(:disabled) {
+      background: #0056b3;
+    }
+
+    .btn-pagination:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .pagination-controls {
+      background: #f8f9fa;
+    }
+
+    .btn-icon {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px 8px;
+      transition: transform 0.2s;
+    }
+
+    .btn-icon:hover {
+      transform: scale(1.2);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+  </style>
+</body>
+</html>

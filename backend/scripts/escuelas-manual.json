@@ -1,0 +1,112 @@
+[
+  {
+    "numero": "4077",
+    "nombre": "ARQ. MANUEL VICTOR CIVIT",
+    "telefono": "0261-4239175",
+    "email": "CELESTELILLO@GMAIL.COM",
+    "turnos": "Mañana",
+    "localidad": "CAPITAL - CIUDAD",
+    "carreras": "Ciclo Básico Secundario Técnico, CONSTRUCCIONES EDILICIAS",
+    "domicilio": "Federico Moreno 1469",
+    "supervision": "01 - Secundario Técnico"
+  },
+  {
+    "numero": "4013",
+    "nombre": "DR.BERNARDO A HOUSSAY",
+    "telefono": "0261-4255947",
+    "email": "houssayb@yahoo.com.ar",
+    "turnos": "Mañana",
+    "localidad": "CAPITAL - CUARTA SECCION",
+    "carreras": "FARMACIA Y LABORATORIO",
+    "domicilio": "CORONEL PLAZA 303",
+    "supervision": "06 - Secundario Técnico"
+  },
+  {
+    "numero": "4002",
+    "nombre": "FRAY LUIS BELTRAN",
+    "telefono": "0261-4256298",
+    "email": "dge4002@mendoza.edu.ar",
+    "turnos": "Mañana, Tarde",
+    "localidad": "CAPITAL - QUINTA SECCION",
+    "carreras": "QUIMICO, Ciclo Básico Secundario Técnico",
+    "domicilio": "BELGRANO 650 B°:Quinta Sección",
+    "supervision": "01 - Secundario Técnico"
+  },
+  {
+    "numero": "4132",
+    "nombre": "QUIMICOS ARGENTINOS",
+    "telefono": "0261-4286173",
+    "email": "quimicosargentinos@gmail.com",
+    "turnos": "Tarde",
+    "localidad": "CAPITAL - QUINTA SECCION",
+    "carreras": "INDUSTRIAS DE PROCESOS",
+    "domicilio": "LAMADRID 125 B°:QUINTA SECCION",
+    "supervision": "01 - Secundario Técnico"
+  },
+  {
+    "numero": "4111",
+    "nombre": "ING. PABLO NOGUES",
+    "telefono": "0261-4243067",
+    "email": "pnogues@mendoza.edu.ar",
+    "turnos": "Mañana, Tarde",
+    "localidad": "CAPITAL - SEGUNDA SECCION",
+    "carreras": "SECTOR ELECTROMECÁNICO - EDUCACIÓN TÉCNICO PROFESIONAL, CONSTRUCCIONES EDILICIAS, Ciclo Básico Secundario Técnico, ELECTRICIDAD",
+    "domicilio": "I. LA CATOLICA 370 B°:Barrio Bombal",
+    "supervision": "01 - Secundario Técnico"
+  },
+  {
+    "numero": "4020",
+    "nombre": "ING.GABRIEL DEL MAZO",
+    "telefono": "0261-4520288",
+    "email": "estec4020sup@gmail.com",
+    "turnos": "Mañana, Tarde",
+    "localidad": "GODOY CRUZ - SAN FRANCISCO DEL MONTE",
+    "carreras": "AUTOMOTRIZ, SECTOR ELECTRÓNICO-EDUCACIÓN TECNICO PROFESIONAL, Ciclo Básico Secundario Técnico",
+    "domicilio": "JUAN G. GODOY 757",
+    "supervision": "02 - Secundario Técnico"
+  },
+  {
+    "numero": "4109",
+    "nombre": "ING. ALVAREZ CONDARCO",
+    "telefono": "0261-4526304",
+    "email": "dge4109@hotmail.com",
+    "turnos": "Mañana, Tarde",
+    "localidad": "GODOY CRUZ - SAN FRANCISCO DEL MONTE",
+    "carreras": "SECTOR MECÁNICO - EDUCACIÓN TECNICO PROFESIONAL, SECTOR ELECTROMECÁNICO - EDUCACIÓN TÉCNICO PROFESIONAL, CONSTRUCCIONES EDILICIAS",
+    "domicilio": "PROGRESO Y VALLE GRANDE B°:B° Batalla del Pilar",
+    "supervision": "06 - Secundario Técnico"
+  },
+  {
+    "numero": "4171",
+    "nombre": "PRECEPTORA HILDA MABEL CORIA",
+    "telefono": "02625-493115",
+    "email": "CARMENSA171@YAHOO.COM.AR",
+    "turnos": "Mañana",
+    "localidad": "GRAL. ALVEAR - CARMENSA",
+    "carreras": "PRODUCCIÓN AGROPECUARIA PECUARIA, Ciclo Básico Secundario Técnico",
+    "domicilio": "MENDOZA Y ARDUINO S/N",
+    "supervision": "04 - Secundario Técnico"
+  },
+  {
+    "numero": "4007",
+    "nombre": "MIGUEL A. POUGET",
+    "telefono": "0261-4511456",
+    "email": "DIRECCIONPOUGET@HOTMAIL.COM",
+    "turnos": "Mañana, Tarde",
+    "localidad": "GUAYMALLEN - BERMEJO",
+    "carreras": "PRODUCCIÓN AGROPECUARIA FRUTIHORTÍCOLA, PRODUCCIÓN AGROPERCUARIA – ENOLOGIA",
+    "domicilio": "MATHUS S/N°",
+    "supervision": "06 - Secundario Técnico"
+  },
+  {
+    "numero": "4118",
+    "nombre": "SAN JOSE",
+    "telefono": "0261-4454727",
+    "email": "DGE4118@MENDOZA.EDU.AR",
+    "turnos": "Mañana, Tarde",
+    "localidad": "GUAYMALLEN - SAN JOSE",
+    "carreras": "CONSTRUCCIONES EDILICIAS, SECTOR MECÁNICO - EDUCACIÓN TECNICO PROFESIONAL, ELECTRICIDAD",
+    "domicilio": "URUGUAY 670",
+    "supervision": "01 - Secundario Técnico"
+  }
+]

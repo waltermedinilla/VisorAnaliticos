@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Visor de Analíticos</title>
+  <link rel="stylesheet" href="css/admin.css">
+  <script src="js/auth-guard.js"></script>
+</head>
+<body>
+
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>📋 Analíticos</h2>
+        <div class="user-info" id="userInfo">
+          <div style="font-size: 12px; color: #aaa;">Cargando...</div>
+        </div>
+      </div>
+
+      <nav>
+        <ul class="sidebar-menu" id="sidebarMenu">
+          <li><a href="dashboard-control.html" class="active">📊 Dashboard</a></li>
+          <li><a href="usuarios.html">👥 Gestión de Usuarios</a></li>
+          <li><a href="gestion-supervisiones.html">🔍 Gestión de Supervisiones</a></li>
+          <li><a href="supervisores.html">👨‍💼 Supervisores</a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button onclick="logout()" style="width: 100%; padding: 10px; background: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer; margin-bottom: 10px;">
+          🚪 Cerrar Sesión
+        </button>
+        <p class="version">v2.0.0</p>
+        <p class="copyright">© 2025</p>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="content-header">
+        <h1>Panel de Administración</h1>
+        <button onclick="mostrarFormularioNuevo()" class="btn btn-primary">➕ Nuevo Analítico</button>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="card-grid" id="statsContainer">
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-value" id="totalCount">0</div>
+          <div class="stat-label">Total Analíticos</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-value" id="pendientesCount">0</div>
+          <div class="stat-label">Pendientes</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="listosCount">0</div>
+          <div class="stat-label">Listos</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">📄</div>
+          <div class="stat-value" id="entregadosCount">0</div>
+          <div class="stat-label">Entregados</div>
+        </div>
+      </div>
+
+      <!-- Barra de Acciones Masivas -->
+      <div class="bulk-actions-bar" id="bulkActionsBar">
+        <div class="bulk-actions-info">
+          <span>✓ <span class="selected-count" id="selectedCount">0</span> seleccionados</span>
+        </div>
+        <div class="bulk-actions-buttons">
+          <!-- Se carga dinámicamente desde JavaScript -->
+        </div>
+      </div>
+
+      <!-- Tabla de Analíticos -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Listado de Analíticos</h2>
+          <div class="filters" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 15px;">
+            <input type="text" id="filtroDNI" placeholder="🔍 Buscar DNI" onkeyup="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <input type="text" id="filtroApellido" placeholder="🔍 Buscar Apellido" onkeyup="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <input type="text" id="filtroNroAnalitico" placeholder="🔍 N° Analítico" onkeyup="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <select id="filtroAnio" onchange="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              <option value="">Todos los años</option>
+            </select>
+            <select id="filtroEstado" onchange="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              <option value="">Todos los estados</option>
+              <option value="pendiente">Pendientes</option>
+              <option value="listo">Listos</option>
+              <option value="entregado">Entregados</option>
+            </select>
+            <select id="filtroActivo" onchange="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              <option value="">Todos</option>
+              <option value="activo">Activos</option>
+              <option value="inactivo">Inactivos</option>
+            </select>
+            <button onclick="limpiarFiltros()" style="padding: 8px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">
+              🔄 Limpiar
+            </button>
+          </div>
+        </div>
+        <div id="tablaContainer">
+          <div class="loading">
+            <div class="spinner"></div>
+            <p>Cargando analíticos...</p>
+          </div>
+        </div>
+
+        <!-- Controles de Paginación -->
+        <div class="pagination-controls" style="display: flex; justify-content: space-between; align-items: center; padding: 15px; border-top: 1px solid #eee;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="color: #666; font-size: 14px;">Mostrar:</span>
+            <select id="registrosPorPagina" onchange="cambiarRegistrosPorPagina(this.value)" style="padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; cursor: pointer;">
+              <option value="10" selected>10</option>
+              <option value="30">30</option>
+              <option value="100">100</option>
+            </select>
+            <span style="color: #666; font-size: 14px;">registros por página</span>
+          </div>
+
+          <div id="paginationInfo" style="color: #666; font-size: 14px;">
+            Mostrando 0 de 0 registros
+          </div>
+
+          <div style="display: flex; gap: 5px;">
+            <button onclick="irPrimeraPagina()" id="btnPrimera" class="btn-pagination" title="Primera página">
+              ⏮️
+            </button>
+            <button onclick="irPaginaAnterior()" id="btnAnterior" class="btn-pagination" title="Página anterior">
+              ◀️
+            </button>
+            <span id="paginaInfo" style="padding: 6px 15px; color: #666; font-size: 14px;">
+              Página 1 de 1
+            </span>
+            <button onclick="irPaginaSiguiente()" id="btnSiguiente" class="btn-pagination" title="Página siguiente">
+              ▶️
+            </button>
+            <button onclick="irUltimaPagina()" id="btnUltima" class="btn-pagination" title="Última página">
+              ⏭️
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal para Nuevo/Editar Analítico -->
+  <div id="modalAnalitico" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitulo">Nuevo Analítico</h2>
+        <span class="modal-close" onclick="cerrarModal()">&times;</span>
+      </div>
+      <div class="modal-body">
+        <form id="formAnalitico" onsubmit="guardarAnalitico(event)">
+          <div class="form-group">
+            <label for="dni">DNI *</label>
+            <input type="text" id="dni" maxlength="8" pattern="[0-9]*" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="apellido">Apellido *</label>
+              <input type="text" id="apellido" required>
+            </div>
+
+            <div class="form-group">
+              <label for="nombre">Nombre *</label>
+              <input type="text" id="nombre" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="celular1">Celular 1</label>
+              <input type="tel" id="celular1" placeholder="Ej: (011) 1234-5678">
+            </div>
+
+            <div class="form-group">
+              <label for="celular2">Celular 2</label>
+              <input type="tel" id="celular2" placeholder="Ej: (011) 8765-4321">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="email">Correo Electrónico</label>
+            <input type="email" id="email" placeholder="Ej: ejemplo@email.com">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="anioPedido">Año de Pedido</label>
+              <select id="anioPedido">
+                <option value="2020">2020</option>
+                <option value="2021">2021</option>
+                <option value="2022">2022</option>
+                <option value="2023">2023</option>
+                <option value="2024">2024</option>
+                <option value="2025" selected>2025</option>
+                <option value="2026">2026</option>
+                <option value="2027">2027</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="nroAnalitico">N° de Analítico</label>
+              <input type="text" id="nroAnalitico" placeholder="Ej: A-2025-001">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="estado">Estado</label>
+            <select id="estado">
+              <option value="pendiente">Pendiente</option>
+              <option value="listo">Listo</option>
+              <option value="entregado">Entregado</option>
+            </select>
+          </div>
+
+          <!-- Historial de Observaciones -->
+          <div class="form-group" id="historialObservaciones" style="display: none;">
+            <label>Historial de Observaciones</label>
+            <div id="listaObservaciones" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px; padding: 10px; background: #f8f9fa;">
+              <!-- Se carga dinámicamente -->
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="nuevaObservacion">Nueva Observación</label>
+            <textarea id="nuevaObservacion" rows="4" placeholder="Ingrese la nueva observación aquí..."></textarea>
+            <small style="color: #666; font-size: 12px; margin-top: 5px; display: block;">
+              Las observaciones se guardarán en un historial conservando las anteriores
+            </small>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" onclick="cerrarModal()" class="btn btn-secondary">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para Gestionar Documentos -->
+  <div id="modalDocumentos" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 700px;">
+      <div class="modal-header">
+        <h2 id="modalDocumentosTitulo">📎 Documentos del Analítico</h2>
+        <span class="modal-close" onclick="cerrarModalDocumentos()">&times;</span>
+      </div>
+      <div class="modal-body">
+        <p id="documentosAnaliticoInfo" style="margin-bottom: 20px; color: #666; font-weight: 500;"></p>
+
+        <!-- DNI -->
+        <div class="documento-item">
+          <h3>📄 DNI</h3>
+          <div id="previaDNI" class="documento-preview"></div>
+          <input type="file" id="inputDNI" accept="image/*,application/pdf" style="display: none;" onchange="subirDocumento('dni')">
+          <div class="documento-acciones">
+            <button onclick="document.getElementById('inputDNI').click()" class="btn btn-primary">📤 Subir DNI</button>
+            <button onclick="eliminarDocumento('dni')" id="btnEliminarDNI" class="btn btn-secondary" style="display: none;">🗑️ Eliminar</button>
+          </div>
+        </div>
+
+        <!-- Partida de Nacimiento -->
+        <div class="documento-item">
+          <h3>📄 Partida de Nacimiento</h3>
+          <div id="previaPartida" class="documento-preview"></div>
+          <input type="file" id="inputPartida" accept="image/*,application/pdf" style="display: none;" onchange="subirDocumento('partida')">
+          <div class="documento-acciones">
+            <button onclick="document.getElementById('inputPartida').click()" class="btn btn-primary">📤 Subir Partida</button>
+            <button onclick="eliminarDocumento('partida')" id="btnEliminarPartida" class="btn btn-secondary" style="display: none;">🗑️ Eliminar</button>
+          </div>
+        </div>
+
+        <!-- Libro Matriz -->
+        <div class="documento-item">
+          <h3>📄 Libro Matriz</h3>
+          <div id="previaLibroMatriz" class="documento-preview"></div>
+          <input type="file" id="inputLibroMatriz" accept="image/*,application/pdf" style="display: none;" onchange="subirDocumento('libroMatriz')">
+          <div class="documento-acciones">
+            <button onclick="document.getElementById('inputLibroMatriz').click()" class="btn btn-primary">📤 Subir Libro Matriz</button>
+            <button onclick="eliminarDocumento('libroMatriz')" id="btnEliminarLibroMatriz" class="btn btn-secondary" style="display: none;">🗑️ Eliminar</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" onclick="cerrarModalDocumentos()" class="btn btn-primary">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:1234/api';
+    let analiticos = [];
+    let editandoDni = null;
+    let analiticosSeleccionados = new Set();
+    let estadosDisponibles = ['pendiente', 'listo', 'entregado'];
+    let dniDocumentosActual = null; // DNI del analítico cuyos documentos se están gestionando
+    let columnasVisibles = {
+      dni: true,
+      apellido: true,
+      nombre: true,
+      celular1: true,
+      celular2: true,
+      email: true,
+      anioPedido: true,
+      nroAnalitico: true,
+      estado: true,
+      observaciones: true
+    };
+
+    // Variables de paginación
+    let paginaActual = 1;
+    let registrosPorPagina = 10;
+
+    // Permitir solo números en DNI
+    document.getElementById('dni').addEventListener('input', function(e) {
+      e.target.value = e.target.value.replace(/[^0-9]/g, '');
+    });
+
+    // Mostrar info del usuario logueado
+    function mostrarInfoUsuario() {
+      const usuario = Auth.getCurrentUser();
+      if (usuario) {
+        const userInfo = document.getElementById('userInfo');
+        const rolBadge = usuario.rol === 'control' ? '👑 CONTROL' : '🏫 ESCUELA';
+        userInfo.innerHTML = `
+          <div style="font-size: 13px; font-weight: 600; color: white;">${usuario.nombre}</div>
+          <div style="font-size: 11px; color: #aaa; margin-top: 2px;">${rolBadge}</div>
+        `;
+
+        // Si es CONTROL, agregar opciones de administración al menú
+        if (Auth.isControl()) {
+          const sidebarMenu = document.getElementById('sidebarMenu');
+          const adminItems = `
+            <li style="border-top: 1px solid rgba(255,255,255,0.1); margin-top: 10px; padding-top: 10px;">
+              <a href="usuarios.html">👥 Usuarios</a>
+            </li>
+            <li>
+              <a href="escuelas.html">🏫 Escuelas</a>
+            </li>
+          `;
+          sidebarMenu.innerHTML += adminItems;
+        }
+      }
+    }
+
+    // Cargar configuración y analíticos al iniciar
+    mostrarInfoUsuario();
+    cargarConfiguracion();
+    cargarAnaliticos();
+
+    async function cargarConfiguracion() {
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/configuracion`);
+        const data = await response.json();
+
+        if (data.success) {
+          if (data.data.columnasVisibles) {
+            columnasVisibles = data.data.columnasVisibles;
+          }
+
+          // Cargar estados personalizados
+          if (data.data.estadosPersonalizados) {
+            estadosDisponibles = data.data.estadosPersonalizados
+              .split(',')
+              .map(e => e.trim())
+              .filter(e => e.length > 0);
+
+            actualizarBarraAccionesMasivas();
+          }
+        }
+      } catch (error) {
+        console.error('Error al cargar configuración:', error);
+        // Mantener valores por defecto si hay error
+      }
+    }
+
+    function actualizarBarraAccionesMasivas() {
+      const buttonsContainer = document.querySelector('.bulk-actions-buttons');
+      if (!buttonsContainer) return;
+
+      buttonsContainer.innerHTML = `
+        <select id="estadoMasivoSelect" class="btn" style="background: white; color: #333; padding: 8px 16px; border: 1px solid white; min-width: 200px;">
+          ${estadosDisponibles.map(estado => `
+            <option value="${estado}">${capitalize(estado)}</option>
+          `).join('')}
+        </select>
+        <button onclick="aplicarEstadoMasivo()" class="btn" style="background: rgba(40, 167, 69, 0.9);">
+          ✓ Aplicar Estado
+        </button>
+        <button onclick="deseleccionarTodos()" class="btn btn-secondary">
+          ✕ Cancelar
+        </button>
+      `;
+    }
+
+    function capitalize(str) {
+      return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+    }
+
+    async function cargarAnaliticos() {
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/analiticos`);
+        const data = await response.json();
+
+        if (data.success) {
+          analiticos = data.data;
+          poblarFiltroAnios();
+          mostrarAnaliticos();
+          actualizarEstadisticas();
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('tablaContainer').innerHTML =
+          '<p class="error-message">Error al cargar los analíticos</p>';
+      }
+    }
+
+    function actualizarEstadisticas() {
+      document.getElementById('totalCount').textContent = analiticos.length;
+      document.getElementById('pendientesCount').textContent =
+        analiticos.filter(a => a.estado === 'pendiente').length;
+      document.getElementById('listosCount').textContent =
+        analiticos.filter(a => a.estado === 'listo').length;
+      document.getElementById('entregadosCount').textContent =
+        analiticos.filter(a => a.estado === 'entregado').length;
+    }
+
+    function aplicarFiltros() {
+      paginaActual = 1; // Volver a la primera página al filtrar
+      mostrarAnaliticos();
+    }
+
+    function limpiarFiltros() {
+      document.getElementById('filtroDNI').value = '';
+      document.getElementById('filtroApellido').value = '';
+      document.getElementById('filtroNroAnalitico').value = '';
+      document.getElementById('filtroAnio').value = '';
+      document.getElementById('filtroEstado').value = '';
+      document.getElementById('filtroActivo').value = '';
+      paginaActual = 1; // Volver a la primera página
+      mostrarAnaliticos();
+    }
+
+    function poblarFiltroAnios() {
+      const anios = [...new Set(analiticos.map(a => a.anioPedido))].sort((a, b) => b - a);
+      const select = document.getElementById('filtroAnio');
+      select.innerHTML = '<option value="">Todos los años</option>';
+      anios.forEach(anio => {
+        select.innerHTML += `<option value="${anio}">${anio}</option>`;
+      });
+    }
+
+    // ========================================
+    // FUNCIONES DE PAGINACIÓN
+    // ========================================
+
+    function cambiarRegistrosPorPagina(cantidad) {
+      registrosPorPagina = parseInt(cantidad);
+      paginaActual = 1; // Volver a la primera página
+      mostrarAnaliticos();
+    }
+
+    function irPrimeraPagina() {
+      paginaActual = 1;
+      mostrarAnaliticos();
+    }
+
+    function irUltimaPagina() {
+      // Se calculará en mostrarAnaliticos()
+      const filtroDNI = document.getElementById('filtroDNI').value.toLowerCase();
+      const filtroApellido = document.getElementById('filtroApellido').value.toLowerCase();
+      const filtroNroAnalitico = document.getElementById('filtroNroAnalitico').value.toLowerCase();
+      const filtroAnio = document.getElementById('filtroAnio').value;
+      const filtroEstado = document.getElementById('filtroEstado').value;
+      const filtroActivo = document.getElementById('filtroActivo').value;
+
+      let analiticosFiltrados = analiticos.filter(a => {
+        if (filtroDNI && !a.dni.toLowerCase().includes(filtroDNI)) return false;
+        if (filtroApellido && !a.apellido.toLowerCase().includes(filtroApellido)) return false;
+        if (filtroNroAnalitico && !(a.nroAnalitico || '').toLowerCase().includes(filtroNroAnalitico)) return false;
+        if (filtroAnio && a.anioPedido != filtroAnio) return false;
+        if (filtroEstado && a.estado !== filtroEstado) return false;
+        if (filtroActivo === 'activo' && !a.activo) return false;
+        if (filtroActivo === 'inactivo' && a.activo) return false;
+        return true;
+      });
+
+      const totalPaginas = Math.ceil(analiticosFiltrados.length / registrosPorPagina);
+      paginaActual = totalPaginas > 0 ? totalPaginas : 1;
+      mostrarAnaliticos();
+    }
+
+    function irPaginaAnterior() {
+      if (paginaActual > 1) {
+        paginaActual--;
+        mostrarAnaliticos();
+      }
+    }
+
+    function irPaginaSiguiente() {
+      const filtroDNI = document.getElementById('filtroDNI').value.toLowerCase();
+      const filtroApellido = document.getElementById('filtroApellido').value.toLowerCase();
+      const filtroNroAnalitico = document.getElementById('filtroNroAnalitico').value.toLowerCase();
+      const filtroAnio = document.getElementById('filtroAnio').value;
+      const filtroEstado = document.getElementById('filtroEstado').value;
+      const filtroActivo = document.getElementById('filtroActivo').value;
+
+      let analiticosFiltrados = analiticos.filter(a => {
+        if (filtroDNI && !a.dni.toLowerCase().includes(filtroDNI)) return false;
+        if (filtroApellido && !a.apellido.toLowerCase().includes(filtroApellido)) return false;
+        if (filtroNroAnalitico && !(a.nroAnalitico || '').toLowerCase().includes(filtroNroAnalitico)) return false;
+        if (filtroAnio && a.anioPedido != filtroAnio) return false;
+        if (filtroEstado && a.estado !== filtroEstado) return false;
+        if (filtroActivo === 'activo' && !a.activo) return false;
+        if (filtroActivo === 'inactivo' && a.activo) return false;
+        return true;
+      });
+
+      const totalPaginas = Math.ceil(analiticosFiltrados.length / registrosPorPagina);
+      if (paginaActual < totalPaginas) {
+        paginaActual++;
+        mostrarAnaliticos();
+      }
+    }
+
+    function actualizarControlesPaginacion(totalRegistros, totalPaginas, indiceInicio, indiceFin) {
+      // Actualizar información de paginación
+      const registrosMostrados = Math.min(indiceFin, totalRegistros);
+      document.getElementById('paginationInfo').textContent =
+        `Mostrando ${indiceInicio + 1} a ${registrosMostrados} de ${totalRegistros} registros`;
+
+      document.getElementById('paginaInfo').textContent =
+        `Página ${paginaActual} de ${totalPaginas || 1}`;
+
+      // Habilitar/deshabilitar botones
+      document.getElementById('btnPrimera').disabled = paginaActual === 1;
+      document.getElementById('btnAnterior').disabled = paginaActual === 1;
+      document.getElementById('btnSiguiente').disabled = paginaActual === totalPaginas || totalPaginas === 0;
+      document.getElementById('btnUltima').disabled = paginaActual === totalPaginas || totalPaginas === 0;
+    }
+
+    function mostrarAnaliticos() {
+      const container = document.getElementById('tablaContainer');
+
+      // Obtener valores de filtros
+      const filtroDNI = document.getElementById('filtroDNI').value.toLowerCase();
+      const filtroApellido = document.getElementById('filtroApellido').value.toLowerCase();
+      const filtroNroAnalitico = document.getElementById('filtroNroAnalitico').value.toLowerCase();
+      const filtroAnio = document.getElementById('filtroAnio').value;
+      const filtroEstado = document.getElementById('filtroEstado').value;
+      const filtroActivo = document.getElementById('filtroActivo').value;
+
+      // Aplicar filtros
+      let analiticosFiltrados = analiticos.filter(a => {
+        if (filtroDNI && !a.dni.toLowerCase().includes(filtroDNI)) return false;
+        if (filtroApellido && !a.apellido.toLowerCase().includes(filtroApellido)) return false;
+        if (filtroNroAnalitico && !(a.nroAnalitico || '').toLowerCase().includes(filtroNroAnalitico)) return false;
+        if (filtroAnio && a.anioPedido != filtroAnio) return false;
+        if (filtroEstado && a.estado !== filtroEstado) return false;
+        if (filtroActivo === 'activo' && !a.activo) return false;
+        if (filtroActivo === 'inactivo' && a.activo) return false;
+        return true;
+      });
+
+      // Calcular paginación
+      const totalRegistros = analiticosFiltrados.length;
+      const totalPaginas = Math.ceil(totalRegistros / registrosPorPagina);
+
+      // Ajustar página actual si es necesario
+      if (paginaActual > totalPaginas && totalPaginas > 0) {
+        paginaActual = totalPaginas;
+      }
+      if (paginaActual < 1) {
+        paginaActual = 1;
+      }
+
+      // Calcular índices para la página actual
+      const indiceInicio = (paginaActual - 1) * registrosPorPagina;
+      const indiceFin = indiceInicio + registrosPorPagina;
+      const analiticosPagina = analiticosFiltrados.slice(indiceInicio, indiceFin);
+
+      // Actualizar controles de paginación
+      actualizarControlesPaginacion(totalRegistros, totalPaginas, indiceInicio, indiceFin);
+
+      if (analiticosFiltrados.length === 0) {
+        container.innerHTML = '<p class="info-message">No se encontraron analíticos con los filtros aplicados</p>';
+        return;
+      }
+
+      const estadosBadge = {
+        'pendiente': 'badge-warning',
+        'listo': 'badge-success',
+        'entregado': 'badge-info'
+      };
+
+      // Construir encabezados según columnas visibles
+      let encabezados = '<th class="checkbox-column"><input type="checkbox" class="select-checkbox" id="selectAll" onchange="toggleSelectAll(this)"></th>';
+      if (columnasVisibles.dni) encabezados += '<th>DNI</th>';
+      if (columnasVisibles.apellido) encabezados += '<th>Apellido</th>';
+      if (columnasVisibles.nombre) encabezados += '<th>Nombre</th>';
+      if (columnasVisibles.celular1) encabezados += '<th>Celular 1</th>';
+      if (columnasVisibles.celular2) encabezados += '<th>Celular 2</th>';
+      if (columnasVisibles.email) encabezados += '<th>Email</th>';
+      if (columnasVisibles.anioPedido) encabezados += '<th>Año</th>';
+      if (columnasVisibles.nroAnalitico) encabezados += '<th>N° Analítico</th>';
+      if (columnasVisibles.estado) encabezados += '<th>Estado</th>';
+      encabezados += '<th>Supervisión</th>'; // NUEVA COLUMNA
+      if (columnasVisibles.observaciones) encabezados += '<th>Observaciones</th>';
+      encabezados += '<th>Documentos</th>';
+      encabezados += '<th>Activo</th>';
+      encabezados += '<th>Acciones</th>';
+
+      const html = `
+        <table>
+          <thead>
+            <tr>
+              ${encabezados}
+            </tr>
+          </thead>
+          <tbody>
+            ${analiticosPagina.map(a => {
+              const isSelected = analiticosSeleccionados.has(a.dni);
+              const activo = a.activo !== false; // Por defecto true si no existe
+              let celdas = `<td class="checkbox-column"><input type="checkbox" class="select-checkbox" onchange="toggleSelectAnalitico('${a.dni}')" ${isSelected ? 'checked' : ''}></td>`;
+              if (columnasVisibles.dni) celdas += `<td>${a.dni}</td>`;
+              if (columnasVisibles.apellido) celdas += `<td>${a.apellido}</td>`;
+              if (columnasVisibles.nombre) celdas += `<td>${a.nombre}</td>`;
+              if (columnasVisibles.celular1) celdas += `<td>${a.celular1 || '-'}</td>`;
+              if (columnasVisibles.celular2) celdas += `<td>${a.celular2 || '-'}</td>`;
+              if (columnasVisibles.email) celdas += `<td>${a.email || '-'}</td>`;
+              if (columnasVisibles.anioPedido) celdas += `<td>${a.anioPedido || '-'}</td>`;
+              if (columnasVisibles.nroAnalitico) celdas += `<td>${a.nroAnalitico || '-'}</td>`;
+              if (columnasVisibles.estado) {
+                celdas += `
+                  <td>
+                    <select onchange="cambiarEstado('${a.dni}', this.value)" class="estado-select ${estadosBadge[a.estado]}">
+                      <option value="pendiente" ${a.estado === 'pendiente' ? 'selected' : ''}>⏳ Pendiente</option>
+                      <option value="listo" ${a.estado === 'listo' ? 'selected' : ''}>✅ Listo</option>
+                      <option value="entregado" ${a.estado === 'entregado' ? 'selected' : ''}>📄 Entregado</option>
+                    </select>
+                  </td>
+                `;
+              }
+
+              // NUEVA COLUMNA: Estado de Supervisión
+              {
+                let supervisionBadge = '<span style="color: #999; font-size: 12px;">-</span>';
+
+                if (a.estadoSupervision === 'pendiente') {
+                  supervisionBadge = '<span style="background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;">⏳ PENDIENTE</span>';
+                } else if (a.estadoSupervision === 'aprobado') {
+                  supervisionBadge = '<span style="background: #d4edda; color: #155724; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;">✅ APROBADO</span>';
+                } else if (a.estadoSupervision === 'rechazado') {
+                  supervisionBadge = '<span style="background: #f8d7da; color: #721c24; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;">❌ RECHAZADO</span>';
+                  if (a.requiereCorreccion) {
+                    supervisionBadge += '<br><span style="background: #dc3545; color: white; padding: 2px 6px; border-radius: 8px; font-size: 10px; margin-top: 4px; display: inline-block; animation: pulse 2s infinite;">⚠️ REQUIERE CORRECCIÓN</span>';
+                  }
+                }
+
+                celdas += `<td style="text-align: center;">${supervisionBadge}</td>`;
+              }
+
+              if (columnasVisibles.observaciones) {
+                let observacionTexto = '-';
+                let observacionTooltip = '';
+
+                // Manejar formato nuevo (array) o antiguo (string)
+                if (Array.isArray(a.observaciones) && a.observaciones.length > 0) {
+                  // Mostrar la última observación
+                  const ultima = a.observaciones[0];
+                  observacionTexto = ultima.texto;
+                  observacionTooltip = `${ultima.usuario} - ${new Date(ultima.fecha).toLocaleDateString('es-AR')}\\n${ultima.texto}`;
+
+                  // Si hay más observaciones, agregar indicador
+                  if (a.observaciones.length > 1) {
+                    observacionTexto += ` (+${a.observaciones.length - 1})`;
+                  }
+                } else if (typeof a.observaciones === 'string' && a.observaciones) {
+                  observacionTexto = a.observaciones;
+                  observacionTooltip = a.observaciones;
+                }
+
+                celdas += `<td class="observaciones-cell" title="${observacionTooltip}" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: help;">${observacionTexto}</td>`;
+              }
+
+              // Columna de Documentos
+              let documentosHtml = '<div class="documentos-thumbnails">';
+              const docs = a.documentos || {};
+              if (docs.dni) {
+                const iconoDNI = docs.dni.mimetype === 'application/pdf' ? '📄' : '🖼️';
+                documentosHtml += `<span class="doc-thumb" title="DNI">${iconoDNI}</span>`;
+              }
+              if (docs.partida) {
+                const iconoPartida = docs.partida.mimetype === 'application/pdf' ? '📄' : '🖼️';
+                documentosHtml += `<span class="doc-thumb" title="Partida">${iconoPartida}</span>`;
+              }
+              if (docs.libroMatriz) {
+                const iconoLibro = docs.libroMatriz.mimetype === 'application/pdf' ? '📄' : '🖼️';
+                documentosHtml += `<span class="doc-thumb" title="Libro Matriz">${iconoLibro}</span>`;
+              }
+              documentosHtml += `<button onclick="gestionarDocumentos('${a.dni}')" class="btn-icon" title="Gestionar documentos">📎</button>`;
+              documentosHtml += '</div>';
+              celdas += `<td>${documentosHtml}</td>`;
+
+              // Columna de Activo
+              const activoBadge = activo
+                ? '<span class="badge badge-success">Activo</span>'
+                : '<span class="badge badge-danger">Inactivo</span>';
+              celdas += `<td>${activoBadge}</td>`;
+
+              celdas += `
+                <td class="actions">
+                  <button onclick="editarAnalitico('${a.dni}')" class="btn-icon" title="Editar">✏️</button>
+                  ${activo
+                    ? `<button onclick="desactivarAnalitico('${a.dni}')" class="btn-icon" title="Desactivar">🗑️</button>`
+                    : `<button onclick="activarAnalitico('${a.dni}')" class="btn-icon" title="Activar">✅</button>`
+                  }
+                </td>
+              `;
+              return `<tr class="${isSelected ? 'selected' : ''}" style="${activo ? '' : 'opacity: 0.6;'}">${celdas}</tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+
+      container.innerHTML = html;
+    }
+
+    function mostrarFormularioNuevo() {
+      editandoDni = null;
+      document.getElementById('modalTitulo').textContent = 'Nuevo Analítico';
+      document.getElementById('formAnalitico').reset();
+      document.getElementById('dni').disabled = false;
+
+      // Ocultar historial de observaciones (no hay historial en nuevo)
+      document.getElementById('historialObservaciones').style.display = 'none';
+
+      document.getElementById('modalAnalitico').style.display = 'flex';
+    }
+
+    function editarAnalitico(dni) {
+      const analitico = analiticos.find(a => a.dni === dni);
+      if (!analitico) return;
+
+      editandoDni = dni;
+      document.getElementById('modalTitulo').textContent = 'Editar Analítico';
+      document.getElementById('dni').value = analitico.dni;
+      document.getElementById('dni').disabled = true;
+      document.getElementById('apellido').value = analitico.apellido;
+      document.getElementById('nombre').value = analitico.nombre;
+      document.getElementById('celular1').value = analitico.celular1 || '';
+      document.getElementById('celular2').value = analitico.celular2 || '';
+      document.getElementById('email').value = analitico.email || '';
+      document.getElementById('anioPedido').value = analitico.anioPedido || new Date().getFullYear();
+      document.getElementById('nroAnalitico').value = analitico.nroAnalitico || '';
+      document.getElementById('estado').value = analitico.estado;
+
+      // Limpiar campo de nueva observación
+      document.getElementById('nuevaObservacion').value = '';
+
+      // Mostrar historial de observaciones si existe
+      cargarHistorialObservaciones(analitico.observaciones);
+
+      document.getElementById('modalAnalitico').style.display = 'flex';
+    }
+
+    function cargarHistorialObservaciones(observaciones) {
+      const historialDiv = document.getElementById('historialObservaciones');
+      const listaDiv = document.getElementById('listaObservaciones');
+
+      // Si no hay observaciones, ocultar el historial
+      if (!observaciones || (Array.isArray(observaciones) && observaciones.length === 0)) {
+        historialDiv.style.display = 'none';
+        return;
+      }
+
+      // Convertir observaciones antiguas (string) a nuevo formato
+      let historial = [];
+      if (typeof observaciones === 'string' && observaciones.trim()) {
+        historial = [{
+          texto: observaciones,
+          fecha: new Date().toISOString(),
+          usuario: 'Sistema'
+        }];
+      } else if (Array.isArray(observaciones)) {
+        historial = observaciones;
+      }
+
+      if (historial.length === 0) {
+        historialDiv.style.display = 'none';
+        return;
+      }
+
+      // Mostrar el historial
+      historialDiv.style.display = 'block';
+
+      listaDiv.innerHTML = historial.map(obs => {
+        const fecha = new Date(obs.fecha);
+        const fechaFormateada = fecha.toLocaleString('es-AR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        return `
+          <div style="padding: 10px; margin-bottom: 10px; background: white; border-left: 3px solid #007bff; border-radius: 4px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+              <strong style="color: #007bff; font-size: 13px;">${obs.usuario || 'Sistema'}</strong>
+              <span style="color: #999; font-size: 12px;">${fechaFormateada}</span>
+            </div>
+            <div style="color: #333; font-size: 14px; line-height: 1.5;">${obs.texto}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function cerrarModal() {
+      document.getElementById('modalAnalitico').style.display = 'none';
+      editandoDni = null;
+    }
+
+    async function guardarAnalitico(event) {
+      event.preventDefault();
+
+      const datos = {
+        dni: document.getElementById('dni').value.trim(),
+        apellido: document.getElementById('apellido').value.trim(),
+        nombre: document.getElementById('nombre').value.trim(),
+        celular1: document.getElementById('celular1').value.trim(),
+        celular2: document.getElementById('celular2').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        anioPedido: parseInt(document.getElementById('anioPedido').value),
+        nroAnalitico: document.getElementById('nroAnalitico').value.trim(),
+        estado: document.getElementById('estado').value
+      };
+
+      // Si estamos editando, enviar la nueva observación
+      if (editandoDni) {
+        const nuevaObs = document.getElementById('nuevaObservacion').value.trim();
+        if (nuevaObs) {
+          datos.nuevaObservacion = nuevaObs;
+        }
+      } else {
+        // Si es nuevo, enviar como observaciones simples
+        const nuevaObs = document.getElementById('nuevaObservacion').value.trim();
+        if (nuevaObs) {
+          datos.observaciones = nuevaObs;
+        }
+      }
+
+      try {
+        let response;
+        if (editandoDni) {
+          // Actualizar
+          response = await Auth.fetchAuth(`${API_URL}/analiticos/${editandoDni}`, {
+            method: 'PUT',
+            body: JSON.stringify(datos)
+          });
+        } else {
+          // Crear nuevo
+          response = await Auth.fetchAuth(`${API_URL}/analiticos`, {
+            method: 'POST',
+            body: JSON.stringify(datos)
+          });
+        }
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert(result.message);
+          cerrarModal();
+          cargarAnaliticos();
+        } else {
+          alert('Error: ' + result.error);
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al guardar el analítico');
+      }
+    }
+
+    async function cambiarEstado(dni, nuevoEstado) {
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/analiticos/${dni}`, {
+          method: 'PUT',
+          body: JSON.stringify({ estado: nuevoEstado })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          cargarAnaliticos();
+        } else {
+          alert('Error: ' + result.error);
+          cargarAnaliticos(); // Recargar para revertir el cambio
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al cambiar el estado');
+        cargarAnaliticos();
+      }
+    }
+
+    async function eliminarAnalitico(dni) {
+      if (!confirm('¿Estás seguro de eliminar este analítico?')) {
+        return;
+      }
+
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/analiticos/${dni}`, {
+          method: 'DELETE'
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert('Analítico eliminado');
+          cargarAnaliticos();
+        } else {
+          alert('Error: ' + result.error);
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al eliminar el analítico');
+      }
+    }
+
+    async function activarAnalitico(dni) {
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/analiticos/${dni}`, {
+          method: 'PUT',
+          body: JSON.stringify({ activo: true })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          cargarAnaliticos();
+        } else {
+          alert('Error: ' + result.error);
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al activar el analítico');
+      }
+    }
+
+    async function desactivarAnalitico(dni) {
+      if (!confirm('¿Estás seguro de desactivar este analítico?')) {
+        return;
+      }
+
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/analiticos/${dni}`, {
+          method: 'PUT',
+          body: JSON.stringify({ activo: false })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          cargarAnaliticos();
+        } else {
+          alert('Error: ' + result.error);
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al desactivar el analítico');
+      }
+    }
+
+    // ========================================
+    // FUNCIONES DE GESTIÓN DE DOCUMENTOS
+    // ========================================
+
+    function gestionarDocumentos(dni) {
+      dniDocumentosActual = dni;
+      const analitico = analiticos.find(a => a.dni === dni);
+
+      if (!analitico) {
+        alert('No se encontró el analítico');
+        return;
+      }
+
+      document.getElementById('documentosAnaliticoInfo').textContent =
+        `${analitico.apellido}, ${analitico.nombre} - DNI: ${analitico.dni}`;
+
+      // Cargar previsualizaciones
+      cargarPrevisualizacionDocumento('dni', analitico.documentos?.dni);
+      cargarPrevisualizacionDocumento('partida', analitico.documentos?.partida);
+      cargarPrevisualizacionDocumento('libroMatriz', analitico.documentos?.libroMatriz);
+
+      document.getElementById('modalDocumentos').style.display = 'flex';
+    }
+
+    function cerrarModalDocumentos() {
+      document.getElementById('modalDocumentos').style.display = 'none';
+      dniDocumentosActual = null;
+
+      // Limpiar inputs de archivo
+      document.getElementById('inputDNI').value = '';
+      document.getElementById('inputPartida').value = '';
+      document.getElementById('inputLibroMatriz').value = '';
+    }
+
+    function cargarPrevisualizacionDocumento(tipo, documento) {
+      const tipoCapitalizado = tipo === 'libroMatriz' ? 'LibroMatriz' : tipo.charAt(0).toUpperCase() + tipo.slice(1);
+      const contenedorId = `previa${tipoCapitalizado}`;
+      const btnEliminarId = `btnEliminar${tipoCapitalizado}`;
+
+      const contenedor = document.getElementById(contenedorId);
+      const btnEliminar = document.getElementById(btnEliminarId);
+
+      if (documento && documento.filename) {
+        const url = `${API_URL}/uploads/documentos/${documento.filename}`;
+
+        if (documento.mimetype === 'application/pdf') {
+          contenedor.innerHTML = `
+            <div class="doc-preview-pdf">
+              <span class="pdf-icon">📄 PDF</span>
+              <p>${documento.originalname}</p>
+              <a href="${url}" target="_blank" class="btn btn-sm">Ver documento</a>
+            </div>
+          `;
+        } else {
+          contenedor.innerHTML = `
+            <div class="doc-preview-img">
+              <img src="${url}" alt="${tipo}" onclick="window.open('${url}', '_blank')">
+            </div>
+          `;
+        }
+
+        btnEliminar.style.display = 'inline-block';
+      } else {
+        contenedor.innerHTML = '<p class="no-documento">Sin documento</p>';
+        btnEliminar.style.display = 'none';
+      }
+    }
+
+    async function subirDocumento(tipo) {
+      const inputId = tipo === 'libroMatriz' ? 'inputLibroMatriz' : `input${tipo.charAt(0).toUpperCase() + tipo.slice(1)}`;
+      const input = document.getElementById(inputId);
+      const file = input.files[0];
+
+      if (!file) return;
+
+      // Validar tamaño (10MB máximo)
+      if (file.size > 10 * 1024 * 1024) {
+        alert('El archivo no debe superar los 10MB');
+        input.value = '';
+        return;
+      }
+
+      // Validar tipo
+      const tiposPermitidos = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+      if (!tiposPermitidos.includes(file.type)) {
+        alert('Solo se permiten archivos JPG, PNG o PDF');
+        input.value = '';
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('archivo', file);
+
+      try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_URL}/analiticos/${dniDocumentosActual}/documento/${tipo}`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          },
+          body: formData
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert('Documento subido exitosamente');
+          // Recargar analíticos y actualizar preview
+          await cargarAnaliticos();
+          const analitico = analiticos.find(a => a.dni === dniDocumentosActual);
+          if (analitico) {
+            cargarPrevisualizacionDocumento(tipo, analitico.documentos?.[tipo]);
+          }
+        } else {
+          alert('Error: ' + result.error);
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al subir el documento');
+      } finally {
+        input.value = '';
+      }
+    }
+
+    async function eliminarDocumento(tipo) {
+      if (!confirm('¿Estás seguro de eliminar este documento?')) {
+        return;
+      }
+
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/analiticos/${dniDocumentosActual}/documento/${tipo}`, {
+          method: 'DELETE'
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert('Documento eliminado exitosamente');
+          // Recargar analíticos y actualizar preview
+          await cargarAnaliticos();
+          cargarPrevisualizacionDocumento(tipo, null);
+        } else {
+          alert('Error: ' + result.error);
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al eliminar el documento');
+      }
+    }
+
+    // ========================================
+    // FUNCIONES DE SELECCIÓN MASIVA
+    // ========================================
+
+    function toggleSelectAnalitico(dni) {
+      if (analiticosSeleccionados.has(dni)) {
+        analiticosSeleccionados.delete(dni);
+      } else {
+        analiticosSeleccionados.add(dni);
+      }
+      actualizarBarraAcciones();
+      mostrarAnaliticos();
+    }
+
+    function toggleSelectAll(checkbox) {
+      const filtroEstado = document.getElementById('filtroEstado').value;
+      let analiticosFiltrados = analiticos;
+      if (filtroEstado) {
+        analiticosFiltrados = analiticos.filter(a => a.estado === filtroEstado);
+      }
+
+      if (checkbox.checked) {
+        analiticosFiltrados.forEach(a => analiticosSeleccionados.add(a.dni));
+      } else {
+        analiticosFiltrados.forEach(a => analiticosSeleccionados.delete(a.dni));
+      }
+
+      actualizarBarraAcciones();
+      mostrarAnaliticos();
+    }
+
+    function actualizarBarraAcciones() {
+      const count = analiticosSeleccionados.size;
+      const bar = document.getElementById('bulkActionsBar');
+      const countElement = document.getElementById('selectedCount');
+
+      countElement.textContent = count;
+
+      if (count > 0) {
+        bar.classList.add('active');
+      } else {
+        bar.classList.remove('active');
+      }
+    }
+
+    function deseleccionarTodos() {
+      analiticosSeleccionados.clear();
+      actualizarBarraAcciones();
+      mostrarAnaliticos();
+    }
+
+    async function aplicarEstadoMasivo() {
+      if (analiticosSeleccionados.size === 0) {
+        alert('No hay analíticos seleccionados');
+        return;
+      }
+
+      const selectElement = document.getElementById('estadoMasivoSelect');
+      if (!selectElement) {
+        alert('Error: No se encontró el selector de estado');
+        return;
+      }
+
+      const nuevoEstado = selectElement.value;
+      const confirmMsg = `¿Estás seguro de cambiar el estado de ${analiticosSeleccionados.size} analítico(s) a "${nuevoEstado}"?`;
+
+      if (!confirm(confirmMsg)) {
+        return;
+      }
+
+      try {
+        const promises = Array.from(analiticosSeleccionados).map(dni =>
+          Auth.fetchAuth(`${API_URL}/analiticos/${dni}`, {
+            method: 'PUT',
+            body: JSON.stringify({ estado: nuevoEstado })
+          })
+        );
+
+        await Promise.all(promises);
+
+        alert(`✅ ${analiticosSeleccionados.size} analítico(s) actualizado(s) a "${nuevoEstado}"`);
+        analiticosSeleccionados.clear();
+        actualizarBarraAcciones();
+        cargarAnaliticos();
+
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al cambiar el estado de los analíticos');
+        cargarAnaliticos();
+      }
+    }
+
+    // Cerrar modal al hacer clic fuera
+    window.onclick = function(event) {
+      const modal = document.getElementById('modalAnalitico');
+      if (event.target === modal) {
+        cerrarModal();
+      }
+    }
+  </script>
+
+  <style>
+    .estado-select {
+      padding: 6px 12px;
+      border-radius: 4px;
+      border: 1px solid #ddd;
+      background: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .badge-warning {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .badge-success {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .badge-info {
+      background: #d1ecf1;
+      color: #0c5460;
+    }
+
+    .btn-icon {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px 8px;
+      transition: transform 0.2s;
+    }
+
+    .btn-icon:hover {
+      transform: scale(1.2);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .filters {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .filters select {
+      padding: 8px 12px;
+      border-radius: 4px;
+      border: 1px solid #ddd;
+    }
+
+    .btn-pagination {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.2s, opacity 0.2s;
+    }
+
+    .btn-pagination:hover:not(:disabled) {
+      background: #0056b3;
+    }
+
+    .btn-pagination:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .pagination-controls {
+      background: #f8f9fa;
+    }
+
+    /* Estilos para Documentos */
+    .documentos-thumbnails {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .doc-thumb {
+      font-size: 24px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .doc-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .documento-item {
+      padding: 20px;
+      margin-bottom: 20px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border: 1px solid #dee2e6;
+    }
+
+    .documento-item h3 {
+      margin: 0 0 15px 0;
+      color: #495057;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .documento-preview {
+      min-height: 120px;
+      margin-bottom: 15px;
+      background: white;
+      border: 2px dashed #dee2e6;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 15px;
+    }
+
+    .doc-preview-img img {
+      max-width: 200px;
+      max-height: 150px;
+      cursor: pointer;
+      border-radius: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      transition: transform 0.2s;
+    }
+
+    .doc-preview-img img:hover {
+      transform: scale(1.05);
+    }
+
+    .doc-preview-pdf {
+      text-align: center;
+    }
+
+    .pdf-icon {
+      font-size: 48px;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .doc-preview-pdf p {
+      margin: 10px 0;
+      color: #666;
+      font-size: 14px;
+    }
+
+    .no-documento {
+      color: #999;
+      font-style: italic;
+    }
+
+    .documento-acciones {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-sm {
+      padding: 4px 12px;
+      font-size: 13px;
+      display: inline-block;
+      text-decoration: none;
+    }
+  </style>
+
+</body>
+</html>

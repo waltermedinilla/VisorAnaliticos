@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Supervisión - Visor de Analíticos</title>
+  <link rel="stylesheet" href="css/admin.css">
+  <script src="js/auth-guard.js"></script>
+  <style>
+    /* Estilos específicos para el dashboard de supervisión */
+    .supervision-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .supervision-pendiente {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .supervision-aprobado {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .supervision-rechazado {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .analitico-row {
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .analitico-row:hover {
+      background: #f8f9fa !important;
+      transform: translateX(2px);
+    }
+
+    .badge-correccion {
+      background: #ff4444;
+      color: white;
+      padding: 2px 6px;
+      border-radius: 8px;
+      font-size: 10px;
+      margin-left: 5px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .observaciones-preview {
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 13px;
+      color: #666;
+    }
+
+    /* Tarjetas de Escuelas */
+    .escuelas-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .escuela-card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+      position: relative;
+      border: 2px solid #e9ecef;
+      cursor: pointer;
+    }
+
+    .escuela-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      border-color: #667eea;
+    }
+
+    .escuela-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 15px;
+    }
+
+    .escuela-nombre {
+      font-size: 16px;
+      font-weight: 700;
+      color: #2c3e50;
+      margin: 0;
+      flex: 1;
+    }
+
+    .badge-urgente {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+      color: white;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(255, 65, 108, 0.4);
+      animation: pulse-urgent 2s infinite;
+    }
+
+    @keyframes pulse-urgent {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 2px 8px rgba(255, 65, 108, 0.4);
+      }
+      50% {
+        transform: scale(1.05);
+        box-shadow: 0 4px 12px rgba(255, 65, 108, 0.6);
+      }
+    }
+
+    .escuela-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #f8f9fa;
+      transition: background 0.2s;
+    }
+
+    .stat-row:hover {
+      background: #e9ecef;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: #666;
+      font-weight: 500;
+    }
+
+    .stat-number {
+      font-size: 16px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .stat-pendiente {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .stat-listo {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .stat-rechazado {
+      background: #f8d7da;
+      color: #721c24;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>🔍 Supervisión</h2>
+        <div class="user-info" id="userInfo">
+          <div style="font-size: 12px; color: #aaa;">Cargando...</div>
+        </div>
+      </div>
+
+      <nav>
+        <ul class="sidebar-menu" id="sidebarMenu">
+          <li><a href="dashboard-supervision.html" class="active">🔍 Panel Supervisión</a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button onclick="logout()" style="width: 100%; padding: 10px; background: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer; margin-bottom: 10px;">
+          🚪 Cerrar Sesión
+        </button>
+        <p class="version">v2.1.0</p>
+        <p class="copyright">© 2025</p>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="content-header">
+        <div>
+          <h1>Panel de Supervisión</h1>
+          <p style="color: #666; margin-top: 5px;">Revisión y aprobación de analíticos</p>
+        </div>
+        <button onclick="cargarDatos()" class="btn btn-secondary">🔄 Actualizar</button>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="card-grid" id="statsContainer">
+        <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+          <div class="stat-icon" style="color: white;">🏫</div>
+          <div class="stat-value" style="color: white;" id="escuelasCount">0</div>
+          <div class="stat-label" style="color: rgba(255,255,255,0.9);">Escuelas Asignadas</div>
+        </div>
+
+        <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+          <div class="stat-icon" style="color: white;">⏳</div>
+          <div class="stat-value" style="color: white;" id="pendientesCount">0</div>
+          <div class="stat-label" style="color: rgba(255,255,255,0.9);">Pendientes de Revisión</div>
+        </div>
+
+        <div class="stat-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+          <div class="stat-icon" style="color: white;">✅</div>
+          <div class="stat-value" style="color: white;" id="aprobadosCount">0</div>
+          <div class="stat-label" style="color: rgba(255,255,255,0.9);">Aprobados</div>
+        </div>
+
+        <div class="stat-card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+          <div class="stat-icon" style="color: white;">❌</div>
+          <div class="stat-value" style="color: white;" id="rechazadosCount">0</div>
+          <div class="stat-label" style="color: rgba(255,255,255,0.9);">Rechazados</div>
+        </div>
+      </div>
+
+      <!-- Mis Escuelas -->
+      <div class="card" style="margin-bottom: 20px;">
+        <div class="card-header">
+          <h2>📚 Mis Escuelas Asignadas</h2>
+        </div>
+        <div class="card-body" id="escuelasContainer" style="padding: 20px;">
+          <p style="text-align: center; color: #999;">Cargando escuelas...</p>
+        </div>
+      </div>
+
+      <!-- Analíticos Pendientes de Supervisión -->
+      <div class="card">
+        <div class="card-header">
+          <h2>📋 Analíticos Pendientes de Supervisión</h2>
+          <div class="filters" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 15px;">
+            <input type="text" id="filtroDNI" placeholder="🔍 Buscar DNI" onkeyup="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <input type="text" id="filtroApellido" placeholder="🔍 Buscar Apellido" onkeyup="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <select id="filtroEscuela" onchange="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              <option value="">Todas las escuelas</option>
+            </select>
+            <select id="filtroEstado" onchange="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              <option value="">Todos los estados</option>
+              <option value="pendiente">Solo Pendientes</option>
+              <option value="listo">Solo Listos</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-body" style="padding: 0;">
+          <div id="analiticosContainer" style="overflow-x: auto;">
+            <p style="text-align: center; padding: 40px; color: #999;">Cargando analíticos...</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Modal de Supervisión -->
+  <div id="modalSupervision" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 800px;">
+      <div class="modal-header">
+        <h2 id="modalTitulo">Supervisar Analítico</h2>
+        <button onclick="cerrarModalSupervision()" class="modal-close">✕</button>
+      </div>
+      <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+
+        <!-- Datos del Analítico -->
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+          <h3 style="margin: 0 0 15px 0; color: #333;">📄 Datos del Analítico</h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+            <div>
+              <strong style="color: #666;">DNI:</strong>
+              <div id="modalDni" style="font-size: 16px; margin-top: 5px;">-</div>
+            </div>
+            <div>
+              <strong style="color: #666;">Nombre:</strong>
+              <div id="modalNombre" style="font-size: 16px; margin-top: 5px;">-</div>
+            </div>
+            <div>
+              <strong style="color: #666;">Escuela:</strong>
+              <div id="modalEscuela" style="font-size: 16px; margin-top: 5px;">-</div>
+            </div>
+            <div>
+              <strong style="color: #666;">Estado:</strong>
+              <div id="modalEstado" style="font-size: 16px; margin-top: 5px;">-</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Historial de Observaciones -->
+        <div id="historialObservaciones" style="display: none; margin-bottom: 20px;">
+          <h3 style="margin: 0 0 15px 0; color: #333;">📝 Historial de Observaciones</h3>
+          <div id="listaObservaciones" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px; padding: 10px; background: #fff;">
+            <!-- Se carga dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Documentos Adjuntos -->
+        <div style="margin-bottom: 20px;">
+          <h3 style="margin: 0 0 15px 0; color: #333;">📎 Documentos Adjuntos</h3>
+          <div id="documentosContainer" style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <span style="color: #999;">Sin documentos adjuntos</span>
+          </div>
+        </div>
+
+        <!-- Acción de Supervisión -->
+        <div style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107;">
+          <h3 style="margin: 0 0 15px 0; color: #856404;">✍️ Decisión de Supervisión</h3>
+
+          <div style="margin-bottom: 15px;">
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 10px; background: white; border-radius: 4px; margin-bottom: 10px;">
+              <input type="radio" name="accionSupervision" value="aprobar" checked>
+              <span style="font-weight: 600; color: #155724;">✅ Aprobar analítico</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 10px; background: white; border-radius: 4px;">
+              <input type="radio" name="accionSupervision" value="rechazar">
+              <span style="font-weight: 600; color: #721c24;">❌ Rechazar y solicitar correcciones</span>
+            </label>
+          </div>
+
+          <div style="margin-top: 15px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #333;">
+              Observación:
+            </label>
+            <textarea id="observacionSupervision" rows="4" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-family: inherit;" placeholder="Escribe tu observación aquí..."></textarea>
+            <small style="color: #666; display: block; margin-top: 5px;">
+              Esta observación se agregará al historial del analítico
+            </small>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" onclick="cerrarModalSupervision()" class="btn btn-secondary">Cancelar</button>
+        <button type="button" onclick="guardarSupervision()" class="btn btn-primary">💾 Guardar Decisión</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script>
+    const API_URL = 'http://localhost:1234/api';
+    let analiticos = [];
+    let escuelas = [];
+    let analiticoActual = null;
+
+    // Cargar datos al iniciar
+    window.onload = async function() {
+      await verificarSesion();
+      await cargarDatos();
+    };
+
+    async function verificarSesion() {
+      const usuario = Auth.obtenerUsuario();
+      if (!usuario) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      // Verificar que sea supervisor
+      if (usuario.rol !== 'supervision' && usuario.rol !== 'control') {
+        alert('Acceso denegado. Solo usuarios con rol SUPERVISIÓN pueden acceder.');
+        window.location.href = 'dashboard.html';
+        return;
+      }
+
+      // Mostrar info del usuario
+      document.getElementById('userInfo').innerHTML = `
+        <div style="font-weight: 600;">${usuario.nombre || usuario.username}</div>
+        <div style="font-size: 11px; color: #999; text-transform: uppercase;">${usuario.rol}</div>
+      `;
+    }
+
+    async function cargarDatos() {
+      try {
+        await Promise.all([
+          cargarEstadisticas(),
+          cargarEscuelas(),
+          cargarAnaliticosPendientes()
+        ]);
+      } catch (error) {
+        console.error('Error al cargar datos:', error);
+        alert('Error al cargar los datos');
+      }
+    }
+
+    async function cargarEstadisticas() {
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/supervision/estadisticas`);
+        const data = await response.json();
+
+        if (data.success) {
+          const stats = data.data;
+          document.getElementById('escuelasCount').textContent = stats.totalEscuelas;
+          document.getElementById('pendientesCount').textContent = stats.pendientesSupervision;
+          document.getElementById('aprobadosCount').textContent = stats.aprobados;
+          document.getElementById('rechazadosCount').textContent = stats.rechazados;
+        }
+      } catch (error) {
+        console.error('Error al cargar estadísticas:', error);
+      }
+    }
+
+    async function cargarEscuelas() {
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/supervision/mis-escuelas`);
+        const data = await response.json();
+
+        if (data.success) {
+          escuelas = data.data;
+          mostrarEscuelas(escuelas);
+
+          // Llenar filtro de escuelas
+          const filtroEscuela = document.getElementById('filtroEscuela');
+          filtroEscuela.innerHTML = '<option value="">Todas las escuelas</option>';
+          escuelas.forEach(e => {
+            filtroEscuela.innerHTML += `<option value="${e.id}">${e.nombre}</option>`;
+          });
+        }
+      } catch (error) {
+        console.error('Error al cargar escuelas:', error);
+      }
+    }
+
+    async function mostrarEscuelas(escuelas) {
+      const container = document.getElementById('escuelasContainer');
+
+      if (escuelas.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: #999;">No tienes escuelas asignadas</p>';
+        return;
+      }
+
+      // Obtener estadísticas por escuela
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/supervision/estadisticas-por-escuela`);
+        const data = await response.json();
+
+        let statsMap = {};
+        if (data.success) {
+          // Crear mapa de estadísticas por escuela
+          data.data.forEach(stat => {
+            statsMap[stat.escuelaId] = stat;
+          });
+        }
+
+        // Generar tarjetas
+        const tarjetas = escuelas.map(e => {
+          const stats = statsMap[e.id] || {
+            pendientes: 0,
+            listos: 0,
+            rechazados: 0,
+            urgentes: 0
+          };
+
+          const tieneUrgentes = stats.urgentes > 0;
+
+          return `
+            <div class="escuela-card" onclick="filtrarPorEscuela('${e.id}')">
+              ${tieneUrgentes ? `<div class="badge-urgente">🔥 ${stats.urgentes} URGENTE${stats.urgentes > 1 ? 'S' : ''}</div>` : ''}
+
+              <div class="escuela-card-header">
+                <h3 class="escuela-nombre">🏫 ${e.nombre}</h3>
+              </div>
+
+              <div class="escuela-stats">
+                <div class="stat-row">
+                  <span class="stat-label">⏳ Pendientes</span>
+                  <span class="stat-number stat-pendiente">${stats.pendientes}</span>
+                </div>
+                <div class="stat-row">
+                  <span class="stat-label">✅ Listos</span>
+                  <span class="stat-number stat-listo">${stats.listos}</span>
+                </div>
+                <div class="stat-row">
+                  <span class="stat-label">❌ Rechazados</span>
+                  <span class="stat-number stat-rechazado">${stats.rechazados}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = `<div class="escuelas-grid">${tarjetas}</div>`;
+      } catch (error) {
+        console.error('Error al cargar estadísticas por escuela:', error);
+        // Mostrar tarjetas sin estadísticas
+        const tarjetas = escuelas.map(e => `
+          <div class="escuela-card">
+            <div class="escuela-card-header">
+              <h3 class="escuela-nombre">🏫 ${e.nombre}</h3>
+            </div>
+            <p style="color: #999; font-size: 13px;">Cargando estadísticas...</p>
+          </div>
+        `).join('');
+        container.innerHTML = `<div class="escuelas-grid">${tarjetas}</div>`;
+      }
+    }
+
+    function filtrarPorEscuela(escuelaId) {
+      document.getElementById('filtroEscuela').value = escuelaId;
+      aplicarFiltros();
+      // Scroll a la tabla de analíticos
+      document.querySelector('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function cargarAnaliticosPendientes() {
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/supervision/analiticos-pendientes`);
+        const data = await response.json();
+
+        if (data.success) {
+          analiticos = data.data;
+          mostrarAnaliticos(analiticos);
+        }
+      } catch (error) {
+        console.error('Error al cargar analíticos:', error);
+      }
+    }
+
+    function mostrarAnaliticos(listaAnaliticos) {
+      const container = document.getElementById('analiticosContainer');
+
+      if (listaAnaliticos.length === 0) {
+        container.innerHTML = '<p style="text-align: center; padding: 40px; color: #999;">🎉 No hay analíticos pendientes de supervisión</p>';
+        return;
+      }
+
+      const html = `
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr style="background: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+              <th style="padding: 12px; text-align: left;">DNI</th>
+              <th style="padding: 12px; text-align: left;">Apellido y Nombre</th>
+              <th style="padding: 12px; text-align: left;">Escuela</th>
+              <th style="padding: 12px; text-align: left;">Estado</th>
+              <th style="padding: 12px; text-align: left;">Última Observación</th>
+              <th style="padding: 12px; text-align: center;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${listaAnaliticos.map((a, index) => {
+              const escuela = escuelas.find(e => e.id === a.escuelaId);
+              const escuelaNombre = escuela ? escuela.nombre : a.escuelaId;
+
+              // Última observación
+              let ultimaObs = '-';
+              if (Array.isArray(a.observaciones) && a.observaciones.length > 0) {
+                ultimaObs = a.observaciones[0].texto;
+              } else if (typeof a.observaciones === 'string') {
+                ultimaObs = a.observaciones;
+              }
+
+              return `
+                <tr class="analitico-row" style="border-bottom: 1px solid #eee; ${index % 2 === 0 ? 'background: #fafafa;' : ''}" onclick="abrirModalSupervision('${a.dni}')">
+                  <td style="padding: 12px; font-weight: 600;">${a.dni}</td>
+                  <td style="padding: 12px;">${a.apellido}, ${a.nombre}</td>
+                  <td style="padding: 12px; font-size: 13px; color: #666;">${escuelaNombre}</td>
+                  <td style="padding: 12px;">
+                    <span class="supervision-badge supervision-pendiente">
+                      ⏳ Pendiente
+                    </span>
+                  </td>
+                  <td style="padding: 12px;">
+                    <div class="observaciones-preview" title="${ultimaObs}">${ultimaObs}</div>
+                  </td>
+                  <td style="padding: 12px; text-align: center;">
+                    <button onclick="event.stopPropagation(); abrirModalSupervision('${a.dni}')"
+                            style="padding: 6px 12px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">
+                      👁️ Revisar
+                    </button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+
+      container.innerHTML = html;
+    }
+
+    function aplicarFiltros() {
+      const filtroDNI = document.getElementById('filtroDNI').value.toLowerCase();
+      const filtroApellido = document.getElementById('filtroApellido').value.toLowerCase();
+      const filtroEscuela = document.getElementById('filtroEscuela').value;
+      const filtroEstado = document.getElementById('filtroEstado').value;
+
+      const filtrados = analiticos.filter(a => {
+        const coincideDNI = !filtroDNI || a.dni.includes(filtroDNI);
+        const coincideApellido = !filtroApellido || a.apellido.toLowerCase().includes(filtroApellido);
+        const coincideEscuela = !filtroEscuela || a.escuelaId === filtroEscuela;
+        const coincideEstado = !filtroEstado || a.estado === filtroEstado;
+
+        return coincideDNI && coincideApellido && coincideEscuela && coincideEstado;
+      });
+
+      mostrarAnaliticos(filtrados);
+    }
+
+    async function abrirModalSupervision(dni) {
+      analiticoActual = analiticos.find(a => a.dni === dni);
+      if (!analiticoActual) return;
+
+      const escuela = escuelas.find(e => e.id === analiticoActual.escuelaId);
+
+      // Llenar datos del modal
+      document.getElementById('modalDni').textContent = analiticoActual.dni;
+      document.getElementById('modalNombre').textContent = `${analiticoActual.apellido}, ${analiticoActual.nombre}`;
+      document.getElementById('modalEscuela').textContent = escuela ? escuela.nombre : analiticoActual.escuelaId;
+      document.getElementById('modalEstado').textContent = analiticoActual.estado.toUpperCase();
+
+      // Mostrar historial de observaciones
+      cargarHistorialObservaciones(analiticoActual.observaciones);
+
+      // Limpiar observación
+      document.getElementById('observacionSupervision').value = '';
+      document.querySelector('input[name="accionSupervision"][value="aprobar"]').checked = true;
+
+      // Mostrar modal
+      document.getElementById('modalSupervision').style.display = 'flex';
+    }
+
+    function cargarHistorialObservaciones(observaciones) {
+      const historialDiv = document.getElementById('historialObservaciones');
+      const listaDiv = document.getElementById('listaObservaciones');
+
+      let historial = [];
+      if (Array.isArray(observaciones)) {
+        historial = observaciones;
+      } else if (typeof observaciones === 'string' && observaciones.trim()) {
+        historial = [{
+          texto: observaciones,
+          fecha: new Date().toISOString(),
+          usuario: 'Sistema'
+        }];
+      }
+
+      if (historial.length === 0) {
+        historialDiv.style.display = 'none';
+        return;
+      }
+
+      historialDiv.style.display = 'block';
+
+      listaDiv.innerHTML = historial.map(obs => {
+        const fecha = new Date(obs.fecha);
+        const fechaFormateada = fecha.toLocaleString('es-AR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        return `
+          <div style="padding: 10px; margin-bottom: 10px; background: white; border-left: 3px solid #007bff; border-radius: 4px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+              <strong style="color: #007bff; font-size: 13px;">${obs.usuario || 'Sistema'}</strong>
+              <span style="color: #999; font-size: 12px;">${fechaFormateada}</span>
+            </div>
+            <div style="color: #333; font-size: 14px; line-height: 1.5;">${obs.texto}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function cerrarModalSupervision() {
+      document.getElementById('modalSupervision').style.display = 'none';
+      analiticoActual = null;
+    }
+
+    async function guardarSupervision() {
+      if (!analiticoActual) return;
+
+      const accion = document.querySelector('input[name="accionSupervision"]:checked').value;
+      const observacion = document.getElementById('observacionSupervision').value.trim();
+
+      if (accion === 'rechazar' && !observacion) {
+        alert('Debes proporcionar una observación explicando el motivo del rechazo');
+        return;
+      }
+
+      if (!confirm(`¿Confirmar ${accion === 'aprobar' ? 'APROBACIÓN' : 'RECHAZO'} del analítico DNI ${analiticoActual.dni}?`)) {
+        return;
+      }
+
+      try {
+        const endpoint = accion === 'aprobar' ? 'aprobar' : 'rechazar';
+        const response = await Auth.fetchAuth(`${API_URL}/analiticos/${analiticoActual.dni}/supervision/${endpoint}`, {
+          method: 'POST',
+          body: JSON.stringify({ observacion: observacion || undefined })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          alert(data.message);
+          cerrarModalSupervision();
+          await cargarDatos();
+        } else {
+          alert('Error: ' + data.error);
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al guardar la decisión');
+      }
+    }
+
+    function logout() {
+      if (confirm('¿Estás seguro que deseas cerrar sesión?')) {
+        Auth.logout();
+        window.location.href = 'index.html';
+      }
+    }
+  </script>
+
+</body>
+</html>

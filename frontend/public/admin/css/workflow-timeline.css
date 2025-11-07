@@ -1,0 +1,577 @@
+/**
+ * Workflow Timeline Component
+ * Estilos para el componente de línea de tiempo del workflow
+ */
+
+/* ============================================
+   CONTENEDOR PRINCIPAL
+   ============================================ */
+
+.workflow-container {
+  background: #f8f9fa;
+  border-radius: 12px;
+  padding: 30px 20px;
+  margin: 20px 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.workflow-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.workflow-header h3 {
+  font-size: 18px;
+  color: #333;
+  margin: 0 0 10px 0;
+  font-weight: 600;
+}
+
+.workflow-header p {
+  font-size: 14px;
+  color: #666;
+  margin: 0;
+}
+
+/* ============================================
+   TIMELINE HORIZONTAL
+   ============================================ */
+
+.workflow-timeline {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  position: relative;
+  padding: 20px 0;
+  margin: 0 auto;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Línea conectora base */
+.workflow-timeline::before {
+  content: '';
+  position: absolute;
+  top: 40px;
+  left: 5%;
+  right: 5%;
+  height: 3px;
+  background: #dee2e6;
+  z-index: 0;
+}
+
+/* ============================================
+   PASOS DEL WORKFLOW
+   ============================================ */
+
+.workflow-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+  min-width: 80px;
+  padding: 0 5px;
+}
+
+/* Icono del paso */
+.step-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid #dee2e6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  margin-bottom: 12px;
+  position: relative;
+  z-index: 2;
+  transition: all 0.3s ease;
+}
+
+/* Label del paso */
+.step-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6c757d;
+  text-align: center;
+  margin-bottom: 5px;
+  line-height: 1.3;
+}
+
+/* Fecha del paso */
+.step-date {
+  font-size: 11px;
+  color: #999;
+  text-align: center;
+}
+
+/* Usuario del paso */
+.step-user {
+  font-size: 10px;
+  color: #aaa;
+  text-align: center;
+  margin-top: 3px;
+}
+
+/* ============================================
+   ESTADOS DEL PASO
+   ============================================ */
+
+/* Paso completado */
+.workflow-step.completed .step-icon {
+  background: #28a745;
+  border-color: #28a745;
+  color: white;
+  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+}
+
+.workflow-step.completed .step-label {
+  color: #28a745;
+  font-weight: 700;
+}
+
+.workflow-step.completed .step-date {
+  color: #28a745;
+  font-weight: 600;
+}
+
+/* Paso activo (actual) */
+.workflow-step.active .step-icon {
+  background: #ffc107;
+  border-color: #ffc107;
+  color: white;
+  animation: pulse-glow 2s infinite;
+  box-shadow: 0 4px 16px rgba(255, 193, 7, 0.4);
+}
+
+.workflow-step.active .step-label {
+  color: #ffc107;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.workflow-step.active .step-date {
+  color: #ffc107;
+  font-weight: 600;
+}
+
+/* Paso rechazado */
+.workflow-step.rejected .step-icon {
+  background: #dc3545;
+  border-color: #dc3545;
+  color: white;
+  box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+}
+
+.workflow-step.rejected .step-label {
+  color: #dc3545;
+  font-weight: 700;
+}
+
+.workflow-step.rejected .step-date {
+  color: #dc3545;
+  font-weight: 600;
+}
+
+/* Paso pendiente */
+.workflow-step.pending .step-icon {
+  background: white;
+  border-color: #dee2e6;
+  color: #adb5bd;
+}
+
+.workflow-step.pending .step-label {
+  color: #adb5bd;
+}
+
+/* ============================================
+   LÍNEA CONECTORA PROGRESIVA
+   ============================================ */
+
+.workflow-step::after {
+  content: '';
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  width: 100%;
+  height: 3px;
+  background: #dee2e6;
+  z-index: 0;
+}
+
+.workflow-step:last-child::after {
+  display: none;
+}
+
+/* Línea verde para pasos completados */
+.workflow-step.completed::after {
+  background: #28a745;
+}
+
+/* Línea hasta la mitad para paso activo */
+.workflow-step.active::after {
+  background: linear-gradient(to right, #28a745 0%, #28a745 50%, #dee2e6 50%, #dee2e6 100%);
+}
+
+/* ============================================
+   ANIMACIONES
+   ============================================ */
+
+@keyframes pulse-glow {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 4px 16px rgba(255, 193, 7, 0.4);
+  }
+  50% {
+    transform: scale(1.1);
+    box-shadow: 0 6px 24px rgba(255, 193, 7, 0.6);
+  }
+}
+
+/* Animación de entrada */
+.workflow-step {
+  opacity: 0;
+  animation: fadeInUp 0.5s ease forwards;
+}
+
+.workflow-step:nth-child(1) { animation-delay: 0.1s; }
+.workflow-step:nth-child(2) { animation-delay: 0.2s; }
+.workflow-step:nth-child(3) { animation-delay: 0.3s; }
+.workflow-step:nth-child(4) { animation-delay: 0.4s; }
+.workflow-step:nth-child(5) { animation-delay: 0.5s; }
+.workflow-step:nth-child(6) { animation-delay: 0.6s; }
+.workflow-step:nth-child(7) { animation-delay: 0.7s; }
+.workflow-step:nth-child(8) { animation-delay: 0.8s; }
+.workflow-step:nth-child(9) { animation-delay: 0.9s; }
+.workflow-step:nth-child(10) { animation-delay: 1s; }
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ============================================
+   HISTORIAL VERTICAL
+   ============================================ */
+
+.workflow-history {
+  margin-top: 40px;
+  padding-top: 30px;
+  border-top: 2px solid #dee2e6;
+}
+
+.workflow-history-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+  gap: 10px;
+}
+
+.workflow-history-header h4 {
+  font-size: 16px;
+  color: #333;
+  margin: 0;
+  font-weight: 600;
+}
+
+.workflow-history-badge {
+  background: #007bff;
+  color: white;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.workflow-history-list {
+  position: relative;
+  padding-left: 40px;
+}
+
+/* Línea vertical del historial */
+.workflow-history-list::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(to bottom, #007bff, #dee2e6);
+}
+
+.workflow-history-item {
+  position: relative;
+  margin-bottom: 25px;
+  background: white;
+  padding: 15px;
+  border-radius: 8px;
+  border-left: 3px solid #007bff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease;
+}
+
+.workflow-history-item:hover {
+  transform: translateX(5px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* Punto del historial */
+.workflow-history-item::before {
+  content: '';
+  position: absolute;
+  left: -26px;
+  top: 20px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #007bff;
+  border: 3px solid #f8f9fa;
+  box-shadow: 0 0 0 2px #007bff;
+}
+
+.workflow-history-item.completed::before {
+  background: #28a745;
+  box-shadow: 0 0 0 2px #28a745;
+}
+
+.workflow-history-item.rejected::before {
+  background: #dc3545;
+  box-shadow: 0 0 0 2px #dc3545;
+}
+
+/* Header del item de historial */
+.history-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.history-item-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.history-item-status-icon {
+  font-size: 18px;
+}
+
+.history-item-date {
+  font-size: 12px;
+  color: #999;
+}
+
+/* Contenido del item */
+.history-item-user {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 5px;
+}
+
+.history-item-user strong {
+  color: #333;
+}
+
+.history-item-observation {
+  font-size: 13px;
+  color: #555;
+  line-height: 1.6;
+  padding: 8px;
+  background: #f8f9fa;
+  border-radius: 4px;
+  margin-top: 8px;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+
+@media (max-width: 1200px) {
+  .workflow-step {
+    min-width: 70px;
+  }
+
+  .step-icon {
+    width: 45px;
+    height: 45px;
+    font-size: 20px;
+  }
+
+  .step-label {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 992px) {
+  .workflow-timeline {
+    overflow-x: scroll;
+    padding-bottom: 10px;
+  }
+
+  .workflow-step {
+    min-width: 60px;
+  }
+
+  .step-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .step-label {
+    font-size: 10px;
+  }
+
+  .step-date {
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 768px) {
+  .workflow-container {
+    padding: 20px 10px;
+  }
+
+  .workflow-timeline::before {
+    top: 35px;
+  }
+
+  .workflow-step::after {
+    top: 35px;
+  }
+
+  .step-icon {
+    width: 35px;
+    height: 35px;
+    font-size: 16px;
+  }
+
+  .workflow-history-list {
+    padding-left: 25px;
+  }
+
+  .workflow-history-list::before {
+    left: 8px;
+  }
+
+  .workflow-history-item::before {
+    left: -18px;
+  }
+}
+
+/* ============================================
+   BOTONES DE ACCIÓN
+   ============================================ */
+
+.workflow-actions {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 2px solid #dee2e6;
+}
+
+.workflow-action-btn {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.workflow-action-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+}
+
+.workflow-action-btn:active {
+  transform: translateY(0);
+}
+
+.workflow-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.workflow-action-btn.btn-primary {
+  background: #007bff;
+  color: white;
+}
+
+.workflow-action-btn.btn-success {
+  background: #28a745;
+  color: white;
+}
+
+.workflow-action-btn.btn-danger {
+  background: #dc3545;
+  color: white;
+}
+
+.workflow-action-btn.btn-warning {
+  background: #ffc107;
+  color: #212529;
+}
+
+.workflow-action-btn.btn-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+/* ============================================
+   UTILS
+   ============================================ */
+
+.workflow-alert {
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.workflow-alert.alert-info {
+  background: #d1ecf1;
+  border-left: 4px solid #17a2b8;
+  color: #0c5460;
+}
+
+.workflow-alert.alert-warning {
+  background: #fff3cd;
+  border-left: 4px solid #ffc107;
+  color: #856404;
+}
+
+.workflow-alert.alert-success {
+  background: #d4edda;
+  border-left: 4px solid #28a745;
+  color: #155724;
+}
+
+.workflow-alert.alert-danger {
+  background: #f8d7da;
+  border-left: 4px solid #dc3545;
+  color: #721c24;
+}

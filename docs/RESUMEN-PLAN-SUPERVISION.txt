@@ -1,0 +1,283 @@
+╔══════════════════════════════════════════════════════════════════════════╗
+║                                                                          ║
+║             📋 PLAN DE IMPLEMENTACIÓN: ROL SUPERVISIÓN                  ║
+║                      RESUMEN EJECUTIVO                                   ║
+║                                                                          ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+📅 Fecha: 06 de Noviembre de 2025
+✅ Estado: PLANIFICACIÓN COMPLETA
+📁 Documento detallado: PLAN-ROL-SUPERVISION.md
+
+═══════════════════════════════════════════════════════════════════════════
+
+🎯 OBJETIVO
+═══════════════════════════════════════════════════════════════════════════
+
+Crear un nuevo rol "SUPERVISIÓN" que:
+
+  ✓ Supervisa analíticos de múltiples escuelas asignadas
+  ✓ Aprueba o rechaza analíticos procesados por ESCUELA
+  ✓ Ve y edita documentación de sus escuelas
+  ✓ Tiene N escuelas a cargo (configurable por CONTROL)
+  ✓ Agrega observaciones de supervisión
+
+═══════════════════════════════════════════════════════════════════════════
+
+🏗️ JERARQUÍA DE ROLES
+═══════════════════════════════════════════════════════════════════════════
+
+                    ┌─────────────┐
+                    │   CONTROL   │  ← Acceso TOTAL
+                    │  (Admin)    │
+                    └──────┬──────┘
+                           │
+         ┌─────────────────┴─────────────────┐
+         │                                   │
+    ┌────▼─────┐                      ┌──────▼────┐
+    │SUPERVISOR│                      │ SUPERVISOR│
+    │    1     │                      │     2     │
+    │ 4 escls. │                      │ 3 escls.  │
+    └────┬─────┘                      └──────┬────┘
+         │                                   │
+    ┌────┴─────┬───────┐              ┌─────┴────┬──────┐
+    │          │       │              │          │      │
+┌───▼───┐  ┌───▼──┐ ┌──▼──┐      ┌───▼───┐  ┌───▼─┐ ┌──▼──┐
+│ESC_01 │  │ESC_02│ │ESC03│      │ESC_05 │  │ESC06│ │ESC07│
+│(User) │  │(User)│ │(User│      │(User) │  │(User│ │(User│
+└───────┘  └──────┘ └─────┘      └───────┘  └─────┘ └─────┘
+
+═══════════════════════════════════════════════════════════════════════════
+
+📊 MATRIZ DE PERMISOS
+═══════════════════════════════════════════════════════════════════════════
+
+Acción                          CONTROL   SUPERVISIÓN   ESCUELA
+─────────────────────────────────────────────────────────────────────────
+Ver todas las escuelas            ✅         ❌            ❌
+Ver escuelas asignadas            ✅         ✅            ✅ (solo 1)
+Crear analítico                   ✅         ✅            ✅
+Editar analítico                  ✅         ✅            ✅
+Eliminar analítico                ✅         ✅            ❌
+Ver/Subir documentos              ✅         ✅            ✅
+🆕 Aprobar analítico              ✅         ✅            ❌
+🆕 Rechazar analítico             ✅         ✅            ❌
+🆕 Marcar correcciones            ✅         ✅            ❌
+Gestionar usuarios                ✅         ❌            ❌
+Gestionar escuelas                ✅         ❌            ❌
+🆕 Asignar supervisores           ✅         ❌            ❌
+
+═══════════════════════════════════════════════════════════════════════════
+
+🔄 FLUJO DE TRABAJO COMPLETO
+═══════════════════════════════════════════════════════════════════════════
+
+1️⃣  SOLICITUD INICIAL
+    └─> Usuario solicita desde visor público
+        Estado: "pendiente"
+        Supervisión: null
+
+2️⃣  ESCUELA PROCESA
+    └─> Usuario ESCUELA carga docs y cambia a "listo"
+        Estado: "listo"
+        Supervisión: "pendiente" ← SE ACTIVA
+
+3️⃣  SUPERVISOR REVISA
+    └─> Aparece en dashboard del supervisor
+        Opción A: APROBAR → Avanza a 4A
+        Opción B: RECHAZAR → Avanza a 4B
+
+4️⃣A APROBADO
+    └─> Supervisión: "aprobado"
+        Analítico disponible para entrega
+
+4️⃣B RECHAZADO
+    └─> Supervisión: "rechazado"
+        requiereCorreccion: true
+        Vuelve a ESCUELA (paso 2)
+
+═══════════════════════════════════════════════════════════════════════════
+
+💾 CAMBIOS EN MODELO DE DATOS
+═══════════════════════════════════════════════════════════════════════════
+
+📁 usuarios.json - NUEVO ROL
+────────────────────────────────────────────────────────────────────────
+{
+  "id": "usr_003",
+  "username": "supervisor1",
+  "rol": "supervision",  ← NUEVO ROL
+  "nombre": "Juan Pérez - Supervisor",
+  "escuelasAsignadas": [  ← NUEVO CAMPO (array)
+    "esc_001",
+    "esc_002",
+    "esc_015"
+  ]
+}
+
+📁 analiticos.json - CAMPOS DE SUPERVISIÓN
+────────────────────────────────────────────────────────────────────────
+{
+  "dni": "12345678",
+  "estado": "listo",
+
+  // NUEVOS CAMPOS:
+  "estadoSupervision": "pendiente",    // pendiente|aprobado|rechazado
+  "supervisadoPor": "usr_003",         // ID del supervisor
+  "fechaSupervision": "2025-11-06",    // Fecha de supervisión
+  "requiereCorreccion": false          // true si rechazado
+}
+
+═══════════════════════════════════════════════════════════════════════════
+
+🔌 NUEVOS ENDPOINTS
+═══════════════════════════════════════════════════════════════════════════
+
+POST   /api/analiticos/:dni/supervision/aprobar
+       └─> Aprobar un analítico
+
+POST   /api/analiticos/:dni/supervision/rechazar
+       └─> Rechazar y solicitar correcciones
+
+GET    /api/supervision/mis-escuelas
+       └─> Obtener escuelas asignadas al supervisor
+
+GET    /api/supervision/analiticos-pendientes
+       └─> Analíticos pendientes de supervisión
+
+GET    /api/supervision/estadisticas
+       └─> Estadísticas del supervisor
+
+═══════════════════════════════════════════════════════════════════════════
+
+🎨 NUEVAS INTERFACES
+═══════════════════════════════════════════════════════════════════════════
+
+1. dashboard-supervision.html
+   ├─ Estadísticas del supervisor
+   ├─ Lista de analíticos pendientes
+   ├─ Filtros por escuela
+   └─ Modal de supervisión (aprobar/rechazar)
+
+2. supervisores.html (Solo CONTROL)
+   ├─ Lista de supervisores
+   ├─ CRUD de supervisores
+   └─ Asignación de escuelas
+
+3. dashboard.html (MODIFICADO)
+   └─ Indicadores de estado de supervisión
+
+═══════════════════════════════════════════════════════════════════════════
+
+⏱️ ESTIMACIÓN DE TIEMPO
+═══════════════════════════════════════════════════════════════════════════
+
+Fase 1: Backend - Modelo de datos          2-3 horas
+Fase 2: Backend - Endpoints                3-4 horas
+Fase 3: Frontend - Dashboard Supervisor    4-5 horas
+Fase 4: Frontend - Gestión Supervisores    2-3 horas
+Fase 5: Frontend - Modificaciones Escuela  1-2 horas
+Fase 6: Pruebas y Ajustes                  2-3 horas
+                                        ─────────────
+                                TOTAL:  14-20 horas
+
+═══════════════════════════════════════════════════════════════════════════
+
+✅ CHECKLIST DE IMPLEMENTACIÓN
+═══════════════════════════════════════════════════════════════════════════
+
+PREPARACIÓN
+  [ ] Revisar y aprobar este plan
+  [ ] Crear rama Git: feature/rol-supervision
+  [ ] Hacer backup de datos actuales
+
+BACKEND
+  [ ] Agregar campo escuelasAsignadas a usuarios
+  [ ] Agregar campos de supervisión a analíticos
+  [ ] Crear middleware supervisionOControl
+  [ ] Crear middleware verificarAccesoSupervision
+  [ ] Implementar endpoints de supervisión
+  [ ] Modificar endpoints existentes
+  [ ] Script de migración de datos
+  [ ] Probar con Postman/curl
+
+FRONTEND
+  [ ] Crear dashboard-supervision.html
+  [ ] Crear modal de supervisión
+  [ ] Crear supervisores.html
+  [ ] Modificar dashboard.html (ESCUELA)
+  [ ] Agregar indicadores de supervisión
+  [ ] Integrar con API
+
+PRUEBAS
+  [ ] Probar flujo: solicitud → escuela → supervisor → aprobación
+  [ ] Probar flujo: solicitud → escuela → supervisor → rechazo
+  [ ] Validar permisos de cada rol
+  [ ] Probar asignación de escuelas
+  [ ] Revisar UI/UX
+
+DEPLOYMENT
+  [ ] Migrar datos de producción
+  [ ] Capacitar usuarios
+  [ ] Deploy a producción
+  [ ] Monitorear primera semana
+
+═══════════════════════════════════════════════════════════════════════════
+
+❓ DECISIONES PENDIENTES
+═══════════════════════════════════════════════════════════════════════════
+
+1. ¿Puede un supervisor auto-asignarse escuelas?
+   Recomendación: NO, solo CONTROL puede asignar
+
+2. ¿Puede una escuela tener múltiples supervisores?
+   Recomendación: SÍ, para redundancia
+
+3. ¿Qué pasa si no hay supervisor asignado?
+   Recomendación: Analítico queda "listo" sin supervisión
+
+4. ¿Supervisión es obligatoria o opcional?
+   Recomendación: CONFIGURABLE por escuela
+
+═══════════════════════════════════════════════════════════════════════════
+
+🚀 PRÓXIMOS PASOS
+═══════════════════════════════════════════════════════════════════════════
+
+1. Revisar el plan detallado en: PLAN-ROL-SUPERVISION.md
+
+2. Aprobar o solicitar ajustes
+
+3. Comenzar implementación:
+   └─> Fase 1: Modelo de datos (backend)
+       ├─ Agregar campos a usuarios.json
+       ├─ Agregar campos a analiticos.json
+       └─ Crear script de migración
+
+═══════════════════════════════════════════════════════════════════════════
+
+📊 BENEFICIOS
+═══════════════════════════════════════════════════════════════════════════
+
+✅ Control de calidad de los analíticos
+✅ Trazabilidad de aprobaciones
+✅ Distribución de carga de trabajo
+✅ Especialización por áreas
+✅ Mayor organización
+✅ Historial de supervisión completo
+
+═══════════════════════════════════════════════════════════════════════════
+
+📞 SOPORTE
+═══════════════════════════════════════════════════════════════════════════
+
+Si tienes preguntas o sugerencias sobre este plan:
+1. Revisa el documento detallado: PLAN-ROL-SUPERVISION.md
+2. Consulta los diagramas y ejemplos de UI
+3. Revisa el flujo de trabajo completo
+
+═══════════════════════════════════════════════════════════════════════════
+
+Planificación completada: 06/11/2025 18:45 hs
+Sistema: Visor de Analíticos Escolares v2.0.0
+Estado: ✅ LISTO PARA IMPLEMENTAR

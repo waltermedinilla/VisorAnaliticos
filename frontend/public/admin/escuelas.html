@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestión de Escuelas - Visor de Analíticos</title>
+  <link rel="stylesheet" href="css/admin.css">
+  <script src="js/auth-guard.js"></script>
+</head>
+<body>
+
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>📋 Analíticos</h2>
+        <div class="user-info" id="userInfo">
+          <div style="font-size: 12px; color: #aaa;">Cargando...</div>
+        </div>
+      </div>
+
+      <nav>
+        <ul class="sidebar-menu" id="sidebarMenu">
+          <li><a href="dashboard.html">📊 Dashboard</a></li>
+          <li><a href="../visor/index.html" target="_blank">🌐 Visor Público</a></li>
+          <li><a href="configuracion.html">⚙️ Configuración</a></li>
+          <li style="border-top: 1px solid rgba(255,255,255,0.1); margin-top: 10px; padding-top: 10px;">
+            <a href="usuarios.html">👥 Usuarios</a>
+          </li>
+          <li>
+            <a href="escuelas.html" class="active">🏫 Escuelas</a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button onclick="logout()" style="width: 100%; padding: 10px; background: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer; margin-bottom: 10px;">
+          🚪 Cerrar Sesión
+        </button>
+        <p class="version">v2.0.0</p>
+        <p class="copyright">© 2025</p>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="content-header">
+        <h1>🏫 Gestión de Escuelas</h1>
+        <button onclick="mostrarFormularioNuevo()" class="btn btn-primary">➕ Nueva Escuela</button>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="card-grid">
+        <div class="stat-card">
+          <div class="stat-icon">🏫</div>
+          <div class="stat-value" id="totalCount">0</div>
+          <div class="stat-label">Total Escuelas</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="activasCount">0</div>
+          <div class="stat-label">Activas</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">⏸️</div>
+          <div class="stat-value" id="inactivasCount">0</div>
+          <div class="stat-label">Inactivas</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-value" id="usuariosCount">0</div>
+          <div class="stat-label">Total Usuarios</div>
+        </div>
+      </div>
+
+      <!-- Tabla de Escuelas -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Listado de Escuelas</h2>
+          <div class="filters" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 15px;">
+            <input type="text" id="filtroNumero" placeholder="🔍 Buscar Nº" onkeyup="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <input type="text" id="filtroNombre" placeholder="🔍 Buscar Nombre" onkeyup="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <input type="text" id="filtroLocalidad" placeholder="🔍 Buscar Localidad" onkeyup="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <select id="filtroEstado" onchange="aplicarFiltros()" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              <option value="">Todas</option>
+              <option value="activa">Activas</option>
+              <option value="inactiva">Inactivas</option>
+            </select>
+            <button onclick="limpiarFiltros()" style="padding: 8px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">
+              🔄 Limpiar
+            </button>
+          </div>
+        </div>
+        <div id="tablaContainer">
+          <div class="loading">
+            <div class="spinner"></div>
+            <p>Cargando escuelas...</p>
+          </div>
+        </div>
+
+        <!-- Controles de Paginación -->
+        <div class="pagination-controls" style="display: flex; justify-content: space-between; align-items: center; padding: 15px; border-top: 1px solid #eee;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="color: #666; font-size: 14px;">Mostrar:</span>
+            <select id="registrosPorPagina" onchange="cambiarRegistrosPorPagina(this.value)" style="padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; cursor: pointer;">
+              <option value="10" selected>10</option>
+              <option value="30">30</option>
+              <option value="100">100</option>
+            </select>
+            <span style="color: #666; font-size: 14px;">registros por página</span>
+          </div>
+
+          <div id="paginationInfo" style="color: #666; font-size: 14px;">
+            Mostrando 0 de 0 registros
+          </div>
+
+          <div style="display: flex; gap: 5px;">
+            <button onclick="irPrimeraPagina()" id="btnPrimera" class="btn-pagination" title="Primera página">
+              ⏮️
+            </button>
+            <button onclick="irPaginaAnterior()" id="btnAnterior" class="btn-pagination" title="Página anterior">
+              ◀️
+            </button>
+            <span id="paginaInfo" style="padding: 6px 15px; color: #666; font-size: 14px;">
+              Página 1 de 1
+            </span>
+            <button onclick="irPaginaSiguiente()" id="btnSiguiente" class="btn-pagination" title="Página siguiente">
+              ▶️
+            </button>
+            <button onclick="irUltimaPagina()" id="btnUltima" class="btn-pagination" title="Última página">
+              ⏭️
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal para Nuevo/Editar Escuela -->
+  <div id="modalEscuela" class="modal">
+    <div class="modal-overlay" onclick="cerrarModal()"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitulo">Nueva Escuela</h2>
+        <button onclick="cerrarModal()" class="btn-close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="formEscuela" onsubmit="guardarEscuela(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="numero">Nº *</label>
+              <input type="text" id="numero" required placeholder="Ej: 001">
+            </div>
+
+            <div class="form-group">
+              <label for="nombre">Nombre de la Institución *</label>
+              <input type="text" id="nombre" required placeholder="Ej: Escuela Secundaria N° 1">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="telefono">Teléfono</label>
+              <input type="text" id="telefono" placeholder="Ej: 261-4567890">
+            </div>
+
+            <div class="form-group">
+              <label for="email">Email de Contacto</label>
+              <input type="email" id="email" placeholder="Ej: contacto@escuela.edu.ar">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="turnos">Turnos</label>
+              <input type="text" id="turnos" placeholder="Ej: Mañana, Tarde, Noche">
+            </div>
+
+            <div class="form-group">
+              <label for="localidad">Localidad</label>
+              <input type="text" id="localidad" placeholder="Ej: Maipú">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="carreras">Carreras</label>
+            <textarea id="carreras" rows="2" placeholder="Ej: Técnico en Informática, Técnico en Electricidad"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="domicilio">Domicilio</label>
+            <input type="text" id="domicilio" placeholder="Ej: Av. Principal 123">
+          </div>
+
+          <div class="form-group">
+            <label for="supervision">Supervisión</label>
+            <input type="text" id="supervision" placeholder="Ej: Supervisión Zona Este">
+          </div>
+
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="activa" checked>
+              Escuela activa
+            </label>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" onclick="cerrarModal()" class="btn btn-secondary">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para Ver Usuarios de Escuela -->
+  <div id="modalUsuarios" class="modal">
+    <div class="modal-overlay" onclick="cerrarModalUsuarios()"></div>
+    <div class="modal-content" style="max-width: 700px;">
+      <div class="modal-header">
+        <h2 id="usuariosModalTitulo">👥 Usuarios de la Escuela</h2>
+        <button onclick="cerrarModalUsuarios()" class="btn-close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="usuariosContainer">
+          <div class="loading">
+            <div class="spinner"></div>
+            <p>Cargando usuarios...</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button onclick="cerrarModalUsuarios()" class="btn btn-secondary">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:1234/api';
+    let escuelas = [];
+    let usuarios = [];
+    let editandoId = null;
+
+    // Variables de paginación
+    let paginaActual = 1;
+    let registrosPorPagina = 10;
+
+    // Verificar que el usuario sea CONTROL
+    if (!Auth.isControl()) {
+      alert('No tenés permisos para acceder a esta página');
+      window.location.href = 'dashboard.html';
+    }
+
+    // Mostrar info del usuario logueado
+    function mostrarInfoUsuario() {
+      const usuario = Auth.getCurrentUser();
+      if (usuario) {
+        const userInfo = document.getElementById('userInfo');
+        userInfo.innerHTML = `
+          <div style="font-size: 13px; font-weight: 600; color: white;">${usuario.nombre}</div>
+          <div style="font-size: 11px; color: #aaa; margin-top: 2px;">👑 CONTROL</div>
+        `;
+      }
+    }
+
+    // Cargar datos al iniciar
+    mostrarInfoUsuario();
+    cargarUsuarios();
+    cargarEscuelas();
+
+    async function cargarUsuarios() {
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/usuarios`);
+        const data = await response.json();
+
+        if (data.success) {
+          usuarios = data.data;
+        }
+      } catch (error) {
+        console.error('Error al cargar usuarios:', error);
+      }
+    }
+
+    async function cargarEscuelas() {
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/escuelas`);
+        const data = await response.json();
+
+        if (data.success) {
+          escuelas = data.data;
+          mostrarEscuelas();
+          actualizarEstadisticas();
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('tablaContainer').innerHTML =
+          '<p class="error-message">Error al cargar las escuelas</p>';
+      }
+    }
+
+    function actualizarEstadisticas() {
+      document.getElementById('totalCount').textContent = escuelas.length;
+      document.getElementById('activasCount').textContent =
+        escuelas.filter(e => e.activa).length;
+      document.getElementById('inactivasCount').textContent =
+        escuelas.filter(e => !e.activa).length;
+
+      // Contar usuarios totales de todas las escuelas
+      const usuariosEscuelas = usuarios.filter(u => u.escuelaId && u.activo);
+      document.getElementById('usuariosCount').textContent = usuariosEscuelas.length;
+    }
+
+    function aplicarFiltros() {
+      paginaActual = 1; // Volver a la primera página al filtrar
+      mostrarEscuelas();
+    }
+
+    function limpiarFiltros() {
+      document.getElementById('filtroNumero').value = '';
+      document.getElementById('filtroNombre').value = '';
+      document.getElementById('filtroLocalidad').value = '';
+      document.getElementById('filtroEstado').value = '';
+      paginaActual = 1; // Volver a la primera página
+      mostrarEscuelas();
+    }
+
+    // ========================================
+    // FUNCIONES DE PAGINACIÓN
+    // ========================================
+
+    function cambiarRegistrosPorPagina(cantidad) {
+      registrosPorPagina = parseInt(cantidad);
+      paginaActual = 1; // Volver a la primera página
+      mostrarEscuelas();
+    }
+
+    function irPrimeraPagina() {
+      paginaActual = 1;
+      mostrarEscuelas();
+    }
+
+    function irUltimaPagina() {
+      const escuelasFiltradas = obtenerEscuelasFiltradas();
+      const totalPaginas = Math.ceil(escuelasFiltradas.length / registrosPorPagina);
+      paginaActual = totalPaginas > 0 ? totalPaginas : 1;
+      mostrarEscuelas();
+    }
+
+    function irPaginaAnterior() {
+      if (paginaActual > 1) {
+        paginaActual--;
+        mostrarEscuelas();
+      }
+    }
+
+    function irPaginaSiguiente() {
+      const escuelasFiltradas = obtenerEscuelasFiltradas();
+      const totalPaginas = Math.ceil(escuelasFiltradas.length / registrosPorPagina);
+      if (paginaActual < totalPaginas) {
+        paginaActual++;
+        mostrarEscuelas();
+      }
+    }
+
+    function actualizarControlesPaginacion(totalRegistros, totalPaginas, indiceInicio, indiceFin) {
+      // Actualizar información de paginación
+      const registrosMostrados = Math.min(indiceFin, totalRegistros);
+      document.getElementById('paginationInfo').textContent =
+        `Mostrando ${indiceInicio + 1} a ${registrosMostrados} de ${totalRegistros} registros`;
+
+      document.getElementById('paginaInfo').textContent =
+        `Página ${paginaActual} de ${totalPaginas || 1}`;
+
+      // Habilitar/deshabilitar botones
+      document.getElementById('btnPrimera').disabled = paginaActual === 1;
+      document.getElementById('btnAnterior').disabled = paginaActual === 1;
+      document.getElementById('btnSiguiente').disabled = paginaActual === totalPaginas || totalPaginas === 0;
+      document.getElementById('btnUltima').disabled = paginaActual === totalPaginas || totalPaginas === 0;
+    }
+
+    function obtenerEscuelasFiltradas() {
+      const filtroNumero = document.getElementById('filtroNumero').value.toLowerCase();
+      const filtroNombre = document.getElementById('filtroNombre').value.toLowerCase();
+      const filtroLocalidad = document.getElementById('filtroLocalidad').value.toLowerCase();
+      const filtroEstado = document.getElementById('filtroEstado').value;
+
+      return escuelas.filter(e => {
+        if (filtroNumero && !(e.numero || '').toLowerCase().includes(filtroNumero)) return false;
+        if (filtroNombre && !e.nombre.toLowerCase().includes(filtroNombre)) return false;
+        if (filtroLocalidad && !(e.localidad || '').toLowerCase().includes(filtroLocalidad)) return false;
+        if (filtroEstado === 'activa' && !e.activa) return false;
+        if (filtroEstado === 'inactiva' && e.activa) return false;
+        return true;
+      });
+    }
+
+    function mostrarEscuelas() {
+      const container = document.getElementById('tablaContainer');
+
+      // Aplicar filtros
+      let escuelasFiltradas = obtenerEscuelasFiltradas();
+
+      // Calcular paginación
+      const totalRegistros = escuelasFiltradas.length;
+      const totalPaginas = Math.ceil(totalRegistros / registrosPorPagina);
+
+      // Ajustar página actual si es necesario
+      if (paginaActual > totalPaginas && totalPaginas > 0) {
+        paginaActual = totalPaginas;
+      }
+      if (paginaActual < 1) {
+        paginaActual = 1;
+      }
+
+      // Calcular índices para la página actual
+      const indiceInicio = (paginaActual - 1) * registrosPorPagina;
+      const indiceFin = indiceInicio + registrosPorPagina;
+      const escuelasPagina = escuelasFiltradas.slice(indiceInicio, indiceFin);
+
+      // Actualizar controles de paginación
+      actualizarControlesPaginacion(totalRegistros, totalPaginas, indiceInicio, indiceFin);
+
+      if (escuelasFiltradas.length === 0) {
+        container.innerHTML = '<p class="empty-message">No hay escuelas para mostrar</p>';
+        return;
+      }
+
+      let html = '<table><thead><tr>';
+      html += '<th>Nº</th>';
+      html += '<th>Nombre</th>';
+      html += '<th>Teléfono</th>';
+      html += '<th>Email</th>';
+      html += '<th>Turnos</th>';
+      html += '<th>Localidad</th>';
+      html += '<th>Carreras</th>';
+      html += '<th>Domicilio</th>';
+      html += '<th>Supervisión</th>';
+      html += '<th>Estado</th>';
+      html += '<th>Acciones</th>';
+      html += '</tr></thead><tbody>';
+
+      escuelasPagina.forEach(e => {
+        const estadoBadge = e.activa
+          ? '<span class="badge badge-success">Activa</span>'
+          : '<span class="badge badge-danger">Inactiva</span>';
+
+        html += `<tr>`;
+        html += `<td style="font-weight: 600;">${e.numero || '-'}</td>`;
+        html += `<td><strong>${e.nombre}</strong></td>`;
+        html += `<td>${e.telefono || '-'}</td>`;
+        html += `<td>${e.email || '-'}</td>`;
+        html += `<td>${e.turnos || '-'}</td>`;
+        html += `<td>${e.localidad || '-'}</td>`;
+        html += `<td style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${e.carreras || ''}">${e.carreras || '-'}</td>`;
+        html += `<td>${e.domicilio || e.direccion || '-'}</td>`;
+        html += `<td>${e.supervision || '-'}</td>`;
+        html += `<td>${estadoBadge}</td>`;
+        html += `<td class="actions">`;
+        html += `<button onclick="editarEscuela('${e.id}')" class="btn-icon" title="Editar">✏️</button>`;
+
+        if (e.activa) {
+          html += `<button onclick="desactivarEscuela('${e.id}')" class="btn-icon" title="Desactivar">🗑️</button>`;
+        } else {
+          html += `<button onclick="activarEscuela('${e.id}')" class="btn-icon" title="Activar">✅</button>`;
+        }
+
+        html += `</td>`;
+        html += `</tr>`;
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function mostrarFormularioNuevo() {
+      editandoId = null;
+      document.getElementById('modalTitulo').textContent = 'Nueva Escuela';
+      document.getElementById('formEscuela').reset();
+      document.getElementById('activa').checked = true;
+      document.getElementById('modalEscuela').style.display = 'flex';
+    }
+
+    function editarEscuela(id) {
+      const escuela = escuelas.find(e => e.id === id);
+      if (!escuela) return;
+
+      editandoId = id;
+      document.getElementById('modalTitulo').textContent = 'Editar Escuela';
+      document.getElementById('numero').value = escuela.numero || '';
+      document.getElementById('nombre').value = escuela.nombre;
+      document.getElementById('telefono').value = escuela.telefono || '';
+      document.getElementById('email').value = escuela.email || '';
+      document.getElementById('turnos').value = escuela.turnos || '';
+      document.getElementById('localidad').value = escuela.localidad || '';
+      document.getElementById('carreras').value = escuela.carreras || '';
+      document.getElementById('domicilio').value = escuela.domicilio || escuela.direccion || '';
+      document.getElementById('supervision').value = escuela.supervision || '';
+      document.getElementById('activa').checked = escuela.activa;
+
+      document.getElementById('modalEscuela').style.display = 'flex';
+    }
+
+    function cerrarModal() {
+      document.getElementById('modalEscuela').style.display = 'none';
+      editandoId = null;
+    }
+
+    async function guardarEscuela(event) {
+      event.preventDefault();
+
+      const datos = {
+        numero: document.getElementById('numero').value.trim(),
+        nombre: document.getElementById('nombre').value.trim(),
+        telefono: document.getElementById('telefono').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        turnos: document.getElementById('turnos').value.trim(),
+        localidad: document.getElementById('localidad').value.trim(),
+        carreras: document.getElementById('carreras').value.trim(),
+        domicilio: document.getElementById('domicilio').value.trim(),
+        supervision: document.getElementById('supervision').value.trim(),
+        activa: document.getElementById('activa').checked
+      };
+
+      try {
+        let response;
+        if (editandoId) {
+          // Actualizar
+          response = await Auth.fetchAuth(`${API_URL}/escuelas/${editandoId}`, {
+            method: 'PUT',
+            body: JSON.stringify(datos)
+          });
+        } else {
+          // Crear nueva
+          response = await Auth.fetchAuth(`${API_URL}/escuelas`, {
+            method: 'POST',
+            body: JSON.stringify(datos)
+          });
+        }
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert(result.message);
+          cerrarModal();
+          cargarEscuelas();
+        } else {
+          alert('Error: ' + result.error);
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al guardar la escuela');
+      }
+    }
+
+    async function desactivarEscuela(id) {
+      const escuela = escuelas.find(e => e.id === id);
+      if (!confirm(`¿Estás seguro de desactivar la escuela "${escuela.nombre}"?`)) {
+        return;
+      }
+
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/escuelas/${id}`, {
+          method: 'DELETE'
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert('Escuela desactivada exitosamente');
+          cargarEscuelas();
+        } else {
+          alert('Error: ' + result.error);
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al desactivar la escuela');
+      }
+    }
+
+    async function activarEscuela(id) {
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/escuelas/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ activa: true })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert('Escuela activada exitosamente');
+          cargarEscuelas();
+        } else {
+          alert('Error: ' + result.error);
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error al activar la escuela');
+      }
+    }
+
+    // Funciones para ver usuarios de escuela
+    async function verUsuarios(escuelaId, nombreEscuela) {
+      document.getElementById('usuariosModalTitulo').textContent = `👥 Usuarios de ${nombreEscuela}`;
+      document.getElementById('modalUsuarios').style.display = 'flex';
+
+      try {
+        const response = await Auth.fetchAuth(`${API_URL}/escuelas/${escuelaId}/usuarios`);
+        const result = await response.json();
+
+        if (result.success) {
+          mostrarUsuariosEscuela(result.data);
+        } else {
+          document.getElementById('usuariosContainer').innerHTML =
+            '<p class="error-message">Error al cargar usuarios</p>';
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('usuariosContainer').innerHTML =
+          '<p class="error-message">Error al cargar usuarios</p>';
+      }
+    }
+
+    function mostrarUsuariosEscuela(usuariosEscuela) {
+      const container = document.getElementById('usuariosContainer');
+
+      if (usuariosEscuela.length === 0) {
+        container.innerHTML = '<p class="empty-message">Esta escuela no tiene usuarios asignados</p>';
+        return;
+      }
+
+      let html = '<table><thead><tr>';
+      html += '<th>Username</th>';
+      html += '<th>Nombre</th>';
+      html += '<th>Email</th>';
+      html += '<th>Estado</th>';
+      html += '</tr></thead><tbody>';
+
+      usuariosEscuela.forEach(u => {
+        const estadoBadge = u.activo
+          ? '<span class="badge badge-success">Activo</span>'
+          : '<span class="badge badge-danger">Inactivo</span>';
+
+        html += `<tr>`;
+        html += `<td><strong>${u.username}</strong></td>`;
+        html += `<td>${u.nombre}</td>`;
+        html += `<td>${u.email || '-'}</td>`;
+        html += `<td>${estadoBadge}</td>`;
+        html += `</tr>`;
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function cerrarModalUsuarios() {
+      document.getElementById('modalUsuarios').style.display = 'none';
+    }
+  </script>
+
+  <style>
+    .btn-pagination {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.2s, opacity 0.2s;
+    }
+
+    .btn-pagination:hover:not(:disabled) {
+      background: #0056b3;
+    }
+
+    .btn-pagination:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .pagination-controls {
+      background: #f8f9fa;
+    }
+
+    .btn-icon {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px 8px;
+      transition: transform 0.2s;
+    }
+
+    .btn-icon:hover {
+      transform: scale(1.2);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+  </style>
+</body>
+</html>

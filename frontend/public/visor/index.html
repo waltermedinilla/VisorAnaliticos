@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consultar Analítico</title>
+  <link rel="stylesheet" href="css/visor.css">
+</head>
+<body>
+
+  <div class="background-shapes">
+    <div class="shape shape-1"></div>
+    <div class="shape shape-2"></div>
+    <div class="shape shape-3"></div>
+  </div>
+
+  <div class="container">
+    <div class="header fade-in">
+      <div class="logo-icon">🎓</div>
+      <h1>Consultar Analítico</h1>
+      <p class="subtitle">Ingresá tu DNI para conocer el estado de tu solicitud</p>
+    </div>
+
+    <!-- Formulario de Búsqueda -->
+    <div class="search-card fade-in" id="searchBox">
+      <div class="search-header">
+        <div class="search-icon">🔍</div>
+        <h2>Buscar por DNI</h2>
+      </div>
+      <div class="search-box">
+        <input
+          type="text"
+          id="dniInput"
+          placeholder="Ejemplo: 12345678"
+          maxlength="8"
+          pattern="[0-9]*"
+          autocomplete="off"
+        >
+        <button onclick="buscarPorDNI()" class="btn btn-primary">
+          <span class="btn-text">Buscar</span>
+          <span class="btn-icon">→</span>
+        </button>
+      </div>
+      <div class="search-help">
+        <p>💡 Ingresá tu DNI sin puntos ni espacios</p>
+      </div>
+    </div>
+
+    <!-- Información de ayuda -->
+    <div class="info-card fade-in" id="infoCard">
+      <div class="info-item">
+        <div class="info-icon">ℹ️</div>
+        <div class="info-text">
+          <strong>¿Cómo consultar?</strong>
+          <p>Ingresá tu DNI sin puntos ni espacios para ver el estado de tu analítico</p>
+        </div>
+      </div>
+      <div class="info-item">
+        <div class="info-icon">⏱️</div>
+        <div class="info-text">
+          <strong>Actualizaciones</strong>
+          <p>La información se actualiza en tiempo real</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading" class="loading" style="display: none;">
+      <div class="spinner-container">
+        <div class="spinner"></div>
+        <div class="spinner-glow"></div>
+      </div>
+      <p class="loading-text">Buscando información...</p>
+      <div class="loading-dots">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div id="errorContainer" class="error-card" style="display: none;">
+      <div class="error-icon">⚠️</div>
+      <div id="errorMessage"></div>
+      <button onclick="location.reload()" class="btn btn-secondary btn-small">
+        🔄 Intentar de nuevo
+      </button>
+    </div>
+
+    <!-- Resultado -->
+    <div id="resultadoContainer" style="display: none;"></div>
+
+    <!-- Formulario de Solicitud -->
+    <div id="solicitudContainer" class="solicitud-card" style="display: none;">
+      <div class="solicitud-header fade-in">
+        <div class="solicitud-icon">📝</div>
+        <h2>No encontramos tu analítico</h2>
+        <p>Completá el formulario para solicitarlo</p>
+      </div>
+
+      <form id="formSolicitud" class="solicitud-form fade-in">
+        <div class="form-group">
+          <label for="solDni">DNI *</label>
+          <input type="text" id="solDni" maxlength="8" pattern="[0-9]*" required readonly>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="solApellido">Apellido *</label>
+            <input type="text" id="solApellido" required>
+          </div>
+          <div class="form-group">
+            <label for="solNombre">Nombre *</label>
+            <input type="text" id="solNombre" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="solCelular">Celular *</label>
+            <input type="tel" id="solCelular" placeholder="Ej: 2612345678" required>
+          </div>
+          <div class="form-group">
+            <label for="solEmail">Correo Electrónico</label>
+            <input type="email" id="solEmail" placeholder="Ej: email@ejemplo.com">
+          </div>
+        </div>
+
+        <div class="form-buttons">
+          <button type="button" onclick="cancelarSolicitud()" class="btn btn-secondary">
+            ✕ Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary">
+            ✓ Enviar Solicitud
+          </button>
+        </div>
+      </form>
+
+      <div class="solicitud-help">
+        <p>💡 Tu solicitud será procesada y recibirás una notificación</p>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer fade-in" id="footer">
+      <p>¿Tenés dudas? Comunicate con la institución</p>
+      <p class="footer-note">Sistema de Gestión de Analíticos</p>
+      <p class="footer-version">v1.0.0 - 2025</p>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:1234/api';
+    let dniActual = '';
+
+    // Permitir solo números en el input
+    document.getElementById('dniInput').addEventListener('input', function(e) {
+      e.target.value = e.target.value.replace(/[^0-9]/g, '');
+    });
+
+    // Buscar al presionar Enter
+    document.getElementById('dniInput').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        buscarPorDNI();
+      }
+    });
+
+    // Manejar envío del formulario de solicitud
+    document.getElementById('formSolicitud').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      await enviarSolicitud();
+    });
+
+    async function buscarPorDNI() {
+      const dni = document.getElementById('dniInput').value.trim();
+
+      if (!dni) {
+        mostrarError('Por favor, ingresá tu DNI');
+        return;
+      }
+
+      if (dni.length < 7 || dni.length > 8) {
+        mostrarError('El DNI debe tener entre 7 y 8 dígitos');
+        return;
+      }
+
+      mostrarLoading();
+      dniActual = dni;
+
+      try {
+        const response = await fetch(`${API_URL}/analiticos/${dni}`);
+        const data = await response.json();
+
+        if (data.success) {
+          mostrarResultado(data.data);
+        } else {
+          // No encontrado - mostrar formulario de solicitud
+          mostrarFormularioSolicitud(dni);
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        mostrarError('Error de conexión. Asegurate de estar conectado a la red.');
+      }
+    }
+
+    function mostrarLoading() {
+      document.getElementById('searchBox').style.display = 'none';
+      document.getElementById('infoCard').style.display = 'none';
+      document.getElementById('footer').style.display = 'none';
+      document.getElementById('loading').style.display = 'flex';
+      document.getElementById('errorContainer').style.display = 'none';
+      document.getElementById('resultadoContainer').style.display = 'none';
+    }
+
+    function mostrarError(mensaje) {
+      document.getElementById('searchBox').style.display = 'none';
+      document.getElementById('infoCard').style.display = 'none';
+      document.getElementById('footer').style.display = 'none';
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('errorContainer').style.display = 'flex';
+      document.getElementById('errorMessage').textContent = mensaje;
+      document.getElementById('resultadoContainer').style.display = 'none';
+      document.getElementById('solicitudContainer').style.display = 'none';
+
+      // Fade in animation
+      setTimeout(() => {
+        document.getElementById('errorContainer').classList.add('fade-in');
+      }, 10);
+    }
+
+    function mostrarFormularioSolicitud(dni) {
+      document.getElementById('searchBox').style.display = 'none';
+      document.getElementById('infoCard').style.display = 'none';
+      document.getElementById('footer').style.display = 'none';
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('errorContainer').style.display = 'none';
+      document.getElementById('resultadoContainer').style.display = 'none';
+      document.getElementById('solicitudContainer').style.display = 'block';
+
+      // Pre-cargar el DNI
+      document.getElementById('solDni').value = dni;
+
+      // Limpiar otros campos
+      document.getElementById('solApellido').value = '';
+      document.getElementById('solNombre').value = '';
+      document.getElementById('solCelular').value = '';
+      document.getElementById('solEmail').value = '';
+
+      // Focus en apellido
+      setTimeout(() => {
+        document.getElementById('solApellido').focus();
+      }, 100);
+    }
+
+    function cancelarSolicitud() {
+      location.reload();
+    }
+
+    async function enviarSolicitud() {
+      const datos = {
+        dni: document.getElementById('solDni').value.trim(),
+        apellido: document.getElementById('solApellido').value.trim(),
+        nombre: document.getElementById('solNombre').value.trim(),
+        celular1: document.getElementById('solCelular').value.trim(),
+        email: document.getElementById('solEmail').value.trim(),
+        estado: 'pendiente',
+        anioPedido: new Date().getFullYear(),
+        observaciones: 'Solicitud realizada desde el visor público'
+      };
+
+      // Validaciones
+      if (!datos.apellido || !datos.nombre || !datos.celular1) {
+        alert('Por favor, completá todos los campos obligatorios');
+        return;
+      }
+
+      mostrarLoading();
+
+      try {
+        const response = await fetch(`${API_URL}/analiticos/solicitud-publica`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(datos)
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          mostrarExitoSolicitud();
+        } else {
+          mostrarError(result.error || 'Error al enviar la solicitud');
+        }
+
+      } catch (error) {
+        console.error('Error:', error);
+        mostrarError('Error de conexión al enviar la solicitud');
+      }
+    }
+
+    function mostrarExitoSolicitud() {
+      document.getElementById('searchBox').style.display = 'none';
+      document.getElementById('infoCard').style.display = 'none';
+      document.getElementById('footer').style.display = 'none';
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('errorContainer').style.display = 'none';
+      document.getElementById('solicitudContainer').style.display = 'none';
+      document.getElementById('resultadoContainer').style.display = 'block';
+
+      const container = document.getElementById('resultadoContainer');
+      container.innerHTML = `
+        <div class="resultado-card fade-in" style="border-top-color: #28a745">
+          <div class="resultado-header" style="background: linear-gradient(135deg, #28a74515, #28a74505)">
+            <div class="resultado-icono" style="color: #28a745">
+              ✅
+            </div>
+            <h2 class="resultado-titulo" style="color: #28a745">Solicitud Enviada</h2>
+          </div>
+
+          <div class="resultado-info slide-in">
+            <div class="info-row" style="text-align: center; padding: 20px;">
+              <p style="font-size: 18px; line-height: 1.8;">
+                Tu solicitud de analítico ha sido <strong>recibida correctamente</strong>.<br><br>
+                Recibirás una notificación cuando esté listo para retirar.<br><br>
+                Podés consultar el estado ingresando tu DNI nuevamente.
+              </p>
+            </div>
+          </div>
+
+          <button onclick="location.reload()" class="btn btn-primary btn-full" style="margin-top: 20px;">
+            <span class="btn-text">🔄 Nueva Consulta</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function mostrarResultado(data) {
+      document.getElementById('searchBox').style.display = 'none';
+      document.getElementById('infoCard').style.display = 'none';
+      document.getElementById('footer').style.display = 'none';
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('errorContainer').style.display = 'none';
+      document.getElementById('solicitudContainer').style.display = 'none';
+      document.getElementById('resultadoContainer').style.display = 'block';
+
+      const container = document.getElementById('resultadoContainer');
+
+      // Determinar info del estado
+      const estadosInfo = {
+        'pendiente': {
+          color: '#ffc107',
+          icono: '⏳',
+          titulo: 'En Proceso',
+          mensaje: 'Tu analítico está siendo procesado'
+        },
+        'listo': {
+          color: '#28a745',
+          icono: '✅',
+          titulo: 'Listo para Retirar',
+          mensaje: 'Tu analítico está disponible para retirar'
+        },
+        'entregado': {
+          color: '#17a2b8',
+          icono: '📄',
+          titulo: 'Entregado',
+          mensaje: 'Tu analítico ya fue entregado'
+        }
+      };
+
+      const estadoInfo = estadosInfo[data.estado] || estadosInfo['pendiente'];
+
+      let observacionesHTML = '';
+
+      // Manejar formato nuevo (array) o antiguo (string)
+      let historialObservaciones = [];
+      if (Array.isArray(data.observaciones) && data.observaciones.length > 0) {
+        historialObservaciones = data.observaciones;
+      } else if (typeof data.observaciones === 'string' && data.observaciones.trim()) {
+        // Convertir observación antigua a formato nuevo para visualización
+        historialObservaciones = [{
+          texto: data.observaciones,
+          fecha: data.updatedAt || data.createdAt || new Date().toISOString(),
+          usuario: 'Sistema'
+        }];
+      }
+
+      if (historialObservaciones.length > 0) {
+        const observacionesItems = historialObservaciones.map((obs, index) => {
+          const fecha = new Date(obs.fecha);
+          const fechaFormateada = fecha.toLocaleDateString('es-AR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+
+          return `
+            <div class="obs-item" style="padding: 15px; margin-bottom: ${index < historialObservaciones.length - 1 ? '12px' : '0'}; background: ${index === 0 ? 'linear-gradient(135deg, #007bff15, #007bff05)' : '#f8f9fa'}; border-left: 3px solid ${index === 0 ? '#007bff' : '#dee2e6'}; border-radius: 6px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-weight: 600; color: ${index === 0 ? '#007bff' : '#666'}; font-size: 13px;">
+                  ${obs.usuario || 'Sistema'}
+                </span>
+                <span style="color: #999; font-size: 12px;">
+                  ${fechaFormateada}
+                </span>
+              </div>
+              <div style="color: #333; font-size: 14px; line-height: 1.6;">
+                ${obs.texto}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        observacionesHTML = `
+          <div class="observaciones slide-in">
+            <div class="obs-header">
+              <span class="obs-icon">📝</span>
+              <h3>Historial de Observaciones</h3>
+              ${historialObservaciones.length > 1 ? `<span style="background: #007bff; color: white; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600;">${historialObservaciones.length}</span>` : ''}
+            </div>
+            <div style="margin-top: 15px;">
+              ${observacionesItems}
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="resultado-card fade-in" style="border-top-color: ${estadoInfo.color}">
+          <div class="resultado-header" style="background: linear-gradient(135deg, ${estadoInfo.color}15, ${estadoInfo.color}05)">
+            <div class="resultado-icono" style="color: ${estadoInfo.color}">
+              ${estadoInfo.icono}
+            </div>
+            <h2 class="resultado-titulo" style="color: ${estadoInfo.color}">${estadoInfo.titulo}</h2>
+          </div>
+
+          <div class="resultado-info slide-in">
+            <div class="info-row">
+              <span class="info-label">👤 Nombre</span>
+              <span class="info-value">${data.apellido}, ${data.nombre}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">🆔 DNI</span>
+              <span class="info-value">${data.dni}</span>
+            </div>
+            ${data.nroAnalitico ? `
+            <div class="info-row">
+              <span class="info-label">📄 N° Analítico</span>
+              <span class="info-value">${data.nroAnalitico}</span>
+            </div>
+            ` : ''}
+            ${data.anioPedido ? `
+            <div class="info-row">
+              <span class="info-label">📅 Año de Pedido</span>
+              <span class="info-value">${data.anioPedido}</span>
+            </div>
+            ` : ''}
+            <div class="info-row">
+              <span class="info-label">📊 Estado</span>
+              <span class="info-value" style="color: ${estadoInfo.color}; font-weight: bold;">${data.estado.toUpperCase()}</span>
+            </div>
+            ${data.estadoSupervision ? `
+            <div class="info-row">
+              <span class="info-label">🔍 Supervisión</span>
+              <span class="info-value" style="
+                color: ${data.estadoSupervision === 'aprobado' ? '#28a745' : data.estadoSupervision === 'rechazado' ? '#dc3545' : '#ffc107'};
+                font-weight: bold;
+                padding: 4px 10px;
+                border-radius: 6px;
+                background: ${data.estadoSupervision === 'aprobado' ? '#28a74515' : data.estadoSupervision === 'rechazado' ? '#dc354515' : '#ffc10715'};
+              ">
+                ${data.estadoSupervision === 'aprobado' ? '✅ APROBADO' : data.estadoSupervision === 'rechazado' ? '❌ REQUIERE CORRECCIÓN' : '⏳ PENDIENTE DE REVISIÓN'}
+              </span>
+            </div>
+            ` : ''}
+          </div>
+
+          <div class="resultado-mensaje slide-in" style="border-left-color: ${estadoInfo.color}">
+            <div class="mensaje-icon">💬</div>
+            <div class="mensaje-text">${estadoInfo.mensaje}</div>
+          </div>
+
+          ${observacionesHTML}
+
+          <div class="resultado-footer slide-in">
+            <div class="footer-icon">🕒</div>
+            <p>Última actualización: <strong>${new Date(data.updatedAt).toLocaleDateString('es-AR', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit'
+            })}</strong></p>
+          </div>
+
+          <button onclick="location.reload()" class="btn btn-secondary btn-full">
+            <span class="btn-text">🔄 Nueva Consulta</span>
+          </button>
+        </div>
+      `;
+
+      // Trigger animations
+      setTimeout(() => {
+        container.querySelectorAll('.slide-in').forEach((el, index) => {
+          setTimeout(() => {
+            el.classList.add('visible');
+          }, index * 100);
+        });
+      }, 100);
+    }
+  </script>
+
+</body>
+</html>

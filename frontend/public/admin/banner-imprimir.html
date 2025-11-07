@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Banner Imprimible - Consulta de Analíticos</title>
+
+  <!-- Librería QRCode.js -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+
+    .banner-container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+
+    .banner-content {
+      padding: 60px 40px;
+      text-align: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .logo-container {
+      margin-bottom: 30px;
+    }
+
+    .logo-container img {
+      max-width: 200px;
+      max-height: 200px;
+      object-fit: contain;
+      border-radius: 10px;
+      background: white;
+      padding: 15px;
+    }
+
+    .logo-placeholder {
+      width: 150px;
+      height: 150px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 80px;
+    }
+
+    h1 {
+      font-size: 42px;
+      font-weight: 700;
+      margin-bottom: 15px;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .subtitle {
+      font-size: 24px;
+      font-weight: 400;
+      margin-bottom: 40px;
+      opacity: 0.9;
+    }
+
+    .qr-section {
+      background: white;
+      padding: 40px;
+      margin: 0 40px 40px 40px;
+      border-radius: 15px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .qr-title {
+      color: #333;
+      font-size: 28px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    #qrcode {
+      display: flex;
+      justify-content: center;
+      margin: 30px 0;
+    }
+
+    #qrcode canvas {
+      border: 8px solid #667eea;
+      border-radius: 10px;
+    }
+
+    .instructions {
+      background: #f8f9fa;
+      padding: 30px;
+      border-radius: 10px;
+      margin-top: 30px;
+    }
+
+    .instructions h3 {
+      color: #333;
+      font-size: 22px;
+      margin-bottom: 20px;
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      margin-bottom: 15px;
+      text-align: left;
+    }
+
+    .step-number {
+      background: #667eea;
+      color: white;
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      margin-right: 15px;
+      flex-shrink: 0;
+    }
+
+    .step-text {
+      color: #555;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    .custom-text {
+      background: #fff3cd;
+      border: 2px dashed #ffc107;
+      border-radius: 10px;
+      padding: 20px;
+      margin: 30px 40px;
+      color: #856404;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 30px;
+      color: #6c757d;
+      font-size: 14px;
+    }
+
+    .print-button {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+      transition: all 0.3s;
+    }
+
+    .print-button:hover {
+      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+    }
+
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+
+      .banner-container {
+        box-shadow: none;
+        border-radius: 0;
+      }
+
+      .print-button {
+        display: none;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .banner-content {
+        padding: 40px 20px;
+      }
+
+      h1 {
+        font-size: 32px;
+      }
+
+      .subtitle {
+        font-size: 18px;
+      }
+
+      .qr-section {
+        padding: 20px;
+        margin: 0 20px 20px 20px;
+      }
+
+      .custom-text {
+        margin: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="banner-container">
+    <!-- Encabezado con logo y nombre -->
+    <div class="banner-content">
+      <div class="logo-container" id="logoContainer">
+        <!-- Se carga dinámicamente -->
+      </div>
+      <h1 id="nombreEscuela">Consultá tu Analítico</h1>
+      <p class="subtitle">Escaneá el código QR con tu celular</p>
+    </div>
+
+    <!-- Sección del QR -->
+    <div class="qr-section">
+      <div class="qr-title">📱 Código QR de Consulta</div>
+      <div id="qrcode"></div>
+
+      <!-- Instrucciones -->
+      <div class="instructions">
+        <h3>¿Cómo consultar?</h3>
+        <div class="step">
+          <div class="step-number">1</div>
+          <div class="step-text">Escaneá el código QR con la cámara de tu celular</div>
+        </div>
+        <div class="step">
+          <div class="step-number">2</div>
+          <div class="step-text">Se abrirá una página web automáticamente</div>
+        </div>
+        <div class="step">
+          <div class="step-number">3</div>
+          <div class="step-text">Ingresá tu número de DNI (sin puntos)</div>
+        </div>
+        <div class="step">
+          <div class="step-number">4</div>
+          <div class="step-text">Consultá el estado de tu analítico en tiempo real</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Texto personalizado -->
+    <div class="custom-text" id="textoPersonalizado" style="display: none;">
+      <!-- Se carga dinámicamente -->
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <p>🔒 Sistema seguro de consultas | 📅 Actualizado en tiempo real</p>
+    </div>
+  </div>
+
+  <!-- Botón de impresión -->
+  <button class="print-button" onclick="window.print()">
+    🖨️ Imprimir Banner
+  </button>
+
+  <script>
+    const API_URL = 'http://localhost:1234/api';
+
+    // Cargar configuración y generar banner
+    async function cargarBanner() {
+      try {
+        const response = await fetch(`${API_URL}/configuracion`);
+        const data = await response.json();
+
+        if (data.success) {
+          const config = data.data;
+
+          // Cargar nombre de escuela
+          if (config.nombreEscuela) {
+            document.getElementById('nombreEscuela').textContent = config.nombreEscuela;
+          }
+
+          // Cargar logo
+          const logoContainer = document.getElementById('logoContainer');
+          if (config.logo) {
+            logoContainer.innerHTML = `<img src="${config.logo}" alt="Logo de la escuela">`;
+          } else {
+            logoContainer.innerHTML = '<div class="logo-placeholder">🏫</div>';
+          }
+
+          // Cargar texto personalizado
+          if (config.textoPersonalizadoBanner) {
+            const textoDiv = document.getElementById('textoPersonalizado');
+            textoDiv.textContent = config.textoPersonalizadoBanner;
+            textoDiv.style.display = 'block';
+          }
+
+          // Generar QR del visor público
+          const urlVisor = `http://localhost:${config.puertoFrontend || 1111}/visor/index.html`;
+          generarQR(urlVisor);
+        }
+      } catch (error) {
+        console.error('Error al cargar configuración:', error);
+        // Usar valores por defecto
+        generarQR('http://localhost:1111/visor/index.html');
+      }
+    }
+
+    function generarQR(url) {
+      const qrContainer = document.getElementById('qrcode');
+      qrContainer.innerHTML = ''; // Limpiar
+
+      new QRCode(qrContainer, {
+        text: url,
+        width: 300,
+        height: 300,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+
+    // Cargar al iniciar
+    cargarBanner();
+  </script>
+
+</body>
+</html>
